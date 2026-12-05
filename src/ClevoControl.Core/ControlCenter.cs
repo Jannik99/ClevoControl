@@ -74,7 +74,8 @@ public sealed class ControlCenter : IDisposable
         if (Settings.Power.Profile != startProfile) store.SaveSoon();
         _powerTimer = new Timer(_ => { try { CheckPowerSource(); } catch { } }, null, 5000, 5000);
 
-        German = Language.IsGerman(Settings.General.Language);
+        Lang = Language.Resolve(Settings.General.Language);
+        German = Lang == "de";
         _hotkeysOn = Settings.General.SceneHotkeys;
         store.SaveRequested += OnSaveRequested;
 
@@ -86,9 +87,11 @@ public sealed class ControlCenter : IDisposable
     // ------------------------------------------------------------------ status: active scene, last change source
 
     /// <summary>Language of texts produced by Core (notifications, <see cref="StateChange.Description"/>), fixed at start like the apps' Loc.</summary>
+    public string Lang { get; }
     public bool German { get; }
+    public bool Chinese => Lang == "zh";
 
-    private string T(string de, string en) => German ? de : en;
+    private string T(string de, string en, string zh) => Lang switch { "zh" => zh, "de" => de, _ => en };
 
     /// <summary>Name of the scene that is in effect right now (set by applying a scene, cleared by manual changes), or null.</summary>
     public string? ActiveScene { get; private set; }
@@ -139,23 +142,23 @@ public sealed class ControlCenter : IDisposable
         if (t_featureDepth > 0) return;
         if (ActiveScene is null && LastChange?.Source is null or ChangeSource.User) return;
         ActiveScene = null;
-        LastChange = new StateChange(ChangeSource.User, T("Von Hand eingestellt", "Set by hand"), DateTime.Now);
+        LastChange = new StateChange(ChangeSource.User, T("Von Hand eingestellt", "Set by hand", "手动设置"), DateTime.Now);
         StatusChanged?.Invoke();
     }
 
-    internal static string ProfileText(PerformanceProfile p, bool de) => p switch
+    internal static string ProfileText(PerformanceProfile p, string lang) => p switch
     {
-        PerformanceProfile.Quiet => de ? "Leise" : "Quiet",
-        PerformanceProfile.PowerSaving => de ? "Stromsparen" : "Power saving",
-        PerformanceProfile.Performance => de ? "Maximale Leistung" : "Max performance",
-        _ => de ? "Ausgewogen" : "Balanced",
+        PerformanceProfile.Quiet => lang == "zh" ? "静音" : lang == "de" ? "Leise" : "Quiet",
+        PerformanceProfile.PowerSaving => lang == "zh" ? "省电" : lang == "de" ? "Stromsparen" : "Power saving",
+        PerformanceProfile.Performance => lang == "zh" ? "性能" : lang == "de" ? "Maximale Leistung" : "Max performance",
+        _ => lang == "zh" ? "均衡" : lang == "de" ? "Ausgewogen" : "Balanced",
     };
 
-    internal static string FanModeText(FanMode m, bool de) => m switch
+    internal static string FanModeText(FanMode m, string lang) => m switch
     {
-        FanMode.Max => "Maximum",
-        FanMode.Custom => de ? "Eigene Kurve" : "Custom curve",
-        _ => de ? "Automatisch" : "Automatic",
+        FanMode.Max => lang == "zh" ? "全速" : "Maximum",
+        FanMode.Custom => lang == "zh" ? "自定义曲线" : lang == "de" ? "Eigene Kurve" : "Custom curve",
+        _ => lang == "zh" ? "自动" : lang == "de" ? "Automatisch" : "Automatic",
     };
 
     /// <summary>
@@ -170,8 +173,9 @@ public sealed class ControlCenter : IDisposable
         if (Settings.Power.AutoSwitch && Power.ActiveProfile is { } p && p != before)
         {
             Store.SaveSoon();
-            ReportChange(ChangeSource.PowerAutoSwitch, T($"Profil „{ProfileText(p, true)}“ vom Netzteil-Automatismus gesetzt ({(PowerService.IsOnAc ? "Netzteil" : "Akku")})",
-                $"Profile “{ProfileText(p, false)}” set by the AC/battery auto-switch ({(PowerService.IsOnAc ? "on AC" : "on battery")})"));
+            ReportChange(ChangeSource.PowerAutoSwitch, T($"Profil „{ProfileText(p, "de")}“ vom Netzteil-Automatismus gesetzt ({(PowerService.IsOnAc ? "Netzteil" : "Akku")})",
+                $"Profile “{ProfileText(p, "en")}” set by the AC/battery auto-switch ({(PowerService.IsOnAc ? "on AC" : "on battery")})",
+                $"电源自动切换已应用「{ProfileText(p, "zh")}」模式（{(PowerService.IsOnAc ? "已插电" : "电池供电")}）"));
         }
     }
 
@@ -222,21 +226,22 @@ public sealed class ControlCenter : IDisposable
         if (id == 20)
         {
             AsFeature(ToggleFanBoost);
-            msg = T("Lüfter: ", "Fans: ") + FanModeText(Settings.Fan.Mode, German);
-            ReportChange(ChangeSource.Hotkey, T($"Lüfter per Tastenkürzel auf „{FanModeText(Settings.Fan.Mode, true)}“ gestellt",
-                $"Fans set to “{FanModeText(Settings.Fan.Mode, false)}” by hotkey"));
+            msg = T("Lüfter: ", "Fans: ", "风扇：") + FanModeText(Settings.Fan.Mode, Lang);
+            ReportChange(ChangeSource.Hotkey, T($"Lüfter per Tastenkürzel auf „{FanModeText(Settings.Fan.Mode, "de")}“ gestellt",
+                $"Fans set to “{FanModeText(Settings.Fan.Mode, "en")}” by hotkey",
+                $"快捷键已将风扇设为「{FanModeText(Settings.Fan.Mode, "zh")}」"));
         }
         else if (id == 0)
         {
             Settings.Keyboard.Enabled = !Settings.Keyboard.Enabled;
             AsFeature(ApplyKeyboard);
-            msg = Settings.Keyboard.Enabled ? T("Tastaturlicht an", "Keyboard light on") : T("Tastaturlicht aus", "Keyboard light off");
-            ReportChange(ChangeSource.Hotkey, msg + T(" (Tastenkürzel)", " (hotkey)"));
+            msg = Settings.Keyboard.Enabled ? T("Tastaturlicht an", "Keyboard light on", "键盘背光已开启") : T("Tastaturlicht aus", "Keyboard light off", "键盘背光已关闭");
+            ReportChange(ChangeSource.Hotkey, msg + T(" (Tastenkürzel)", " (hotkey)", "（快捷键）"));
         }
         else if (id >= 1 && id <= Settings.Scenes.Count)
         {
             var scene = Settings.Scenes[id - 1];
-            ApplyScene(scene, ChangeSource.Hotkey, T($"Szene „{scene.Name}“ per Tastenkürzel", $"Scene “{scene.Name}” by hotkey"));
+            ApplyScene(scene, ChangeSource.Hotkey, T($"Szene „{scene.Name}“ per Tastenkürzel", $"Scene “{scene.Name}” by hotkey", $"快捷键已切换至场景「{scene.Name}」"));
             msg = $"{scene.Icon} {scene.Name}";
         }
         if (msg is not null) HotkeyHandled?.Invoke(msg);
@@ -244,12 +249,12 @@ public sealed class ControlCenter : IDisposable
     }
 
     /// <summary>Text of a hotkey for notifications: "Strg+Alt+Umschalt+3" / "Ctrl+Alt+Shift+3".</summary>
-    public string HotkeyText(string key) => T("Strg+Alt+Umschalt+", "Ctrl+Alt+Shift+") + key;
+    public string HotkeyText(string key) => T("Strg+Alt+Umschalt+", "Ctrl+Alt+Shift+", "Ctrl+Alt+Shift+") + key;
 
     /// <summary>Notification text when a hotkey could not be registered.</summary>
     public string HotkeyTakenText(IReadOnlyList<string> keys) => keys.Count == 1
-        ? T($"{HotkeyText(keys[0])} ist bereits von einem anderen Programm belegt.", $"{HotkeyText(keys[0])} is already used by another program.")
-        : T($"{HotkeyText(string.Join(", ", keys))} sind bereits von anderen Programmen belegt.", $"{HotkeyText(string.Join(", ", keys))} are already used by other programs.");
+        ? T($"{HotkeyText(keys[0])} ist bereits von einem anderen Programm belegt.", $"{HotkeyText(keys[0])} is already used by another program.", $"{HotkeyText(keys[0])} 已被其他程序占用。")
+        : T($"{HotkeyText(string.Join(", ", keys))} sind bereits von anderen Programmen belegt.", $"{HotkeyText(string.Join(", ", keys))} are already used by other programs.", $"{HotkeyText(string.Join(", ", keys))} 已被其他程序占用。");
 
     public Automation.AutoProfileService AutoProfiles { get; }
 
@@ -390,8 +395,9 @@ public sealed class ControlCenter : IDisposable
         Fans.Apply(f);
         Store.SaveSoon();
         if (t_featureDepth == 0)
-            ReportChange(ChangeSource.FanProfile, T($"Lüfter vom Profil „{ProfileText(profile, true)}“ übernommen (Lüfter pro Profil)",
-                $"Fans loaded from profile “{ProfileText(profile, false)}” (fans per profile)"));
+            ReportChange(ChangeSource.FanProfile, T($"Lüfter vom Profil „{ProfileText(profile, "de")}“ übernommen (Lüfter pro Profil)",
+                $"Fans loaded from profile “{ProfileText(profile, "en")}” (fans per profile)",
+                $"已按「{ProfileText(profile, "zh")}」性能模式自动加载对应风扇设置"));
         FanSettingsSwapped?.Invoke();
     }
 
@@ -408,7 +414,7 @@ public sealed class ControlCenter : IDisposable
 
     /// <summary>Applies a scene chosen by the user (scene page, home, tray).</summary>
     public void ApplyScene(Scene scene) =>
-        ApplyScene(scene, ChangeSource.Scene, T($"Szene „{scene.Name}“ angewendet", $"Scene “{scene.Name}” applied"));
+        ApplyScene(scene, ChangeSource.Scene, T($"Szene „{scene.Name}“ angewendet", $"Scene “{scene.Name}” applied", $"已切换场景「{scene.Name}」"));
 
     /// <summary>Applies a scene and records <paramref name="source"/> / <paramref name="description"/> as the last change.</summary>
     public void ApplyScene(Scene scene, ChangeSource source, string? description) =>
@@ -535,9 +541,11 @@ public sealed class ControlCenter : IDisposable
     }
 
     /// <summary>Replaces all scenes by the defaults (in <paramref name="german"/> or English) and drops references to scenes that are gone.</summary>
-    public void RestoreDefaultScenes(bool german)
+    public void RestoreDefaultScenes(bool german) => RestoreDefaultScenesForLang(german ? "de" : "en");
+
+    public void RestoreDefaultScenesForLang(string lang)
     {
-        Settings.Scenes = Scene.Defaults(german);
+        Settings.Scenes = Scene.DefaultsForLang(lang);
         Settings.AutoProfiles.PruneSceneReferences(Settings.Scenes.Select(s => s.Name));
         if (ActiveScene is not null && !Settings.Scenes.Any(s => string.Equals(s.Name, ActiveScene, StringComparison.OrdinalIgnoreCase))) ActiveScene = null;
         Store.SaveSoon();
@@ -624,13 +632,13 @@ public sealed class ControlCenter : IDisposable
                     var name = r.GetProperty("name").GetString();
                     var scene = Settings.Scenes.FirstOrDefault(x => string.Equals(x.Name, name, StringComparison.OrdinalIgnoreCase));
                     if (scene is null) return (404, "{\"error\":\"scene not found\"}");
-                    ApplyScene(scene, ChangeSource.Integration, T($"Szene „{scene.Name}“ über die lokale API", $"Scene “{scene.Name}” via the local API"));
+                    ApplyScene(scene, ChangeSource.Integration, T($"Szene „{scene.Name}“ über die lokale API", $"Scene “{scene.Name}” via the local API", $"本地 API 已切换场景「{scene.Name}」"));
                     return (200, "{\"ok\":true}");
                 case "/effect":
                     Settings.Keyboard.Effect = Enum.Parse<LightingEffectKind>(r.GetProperty("effect").GetString()!, true);
                     AsFeature(ApplyKeyboard);
                     ActiveScene = null;
-                    ReportChange(ChangeSource.Integration, T($"Effekt „{Settings.Keyboard.Effect}“ über die lokale API", $"Effect “{Settings.Keyboard.Effect}” via the local API"));
+                    ReportChange(ChangeSource.Integration, T($"Effekt „{Settings.Keyboard.Effect}“ über die lokale API", $"Effect “{Settings.Keyboard.Effect}” via the local API", $"本地 API 已切换灯效「{Settings.Keyboard.Effect}」"));
                     return (200, "{\"ok\":true}");
                 case "/clear":
                     Lighting.ClearOverride();

@@ -270,6 +270,15 @@ public sealed class AutoProfileSettings
     /// <summary>Default category → scene mapping, using the default scene names in the given language (null = system language).</summary>
     public static Dictionary<Automation.AppCategory, string> DefaultCategoryScenes(bool? german = null)
     {
+        if (german is null && Language.IsChinese())
+        {
+            return new()
+            {
+                [Automation.AppCategory.Game] = "游戏",
+                [Automation.AppCategory.Video] = "影音",
+                [Automation.AppCategory.Music] = "音乐",
+            };
+        }
         var de = german ?? Language.IsGerman();
         return new()
         {
@@ -359,17 +368,26 @@ public sealed class AutoProfileSettings
 }
 
 /// <summary>
-/// UI language without the apps' Loc class: "de", "en" or "auto" (follows the system UI language),
+/// UI language without the apps' Loc class: "zh", "de", "en" or "auto" (follows the system UI language),
 /// the same rule the apps use.
 /// </summary>
 public static class Language
 {
-    public static bool IsGerman(string? setting = "auto") => setting switch
+    public static string Resolve(string? setting = "auto") => setting switch
     {
-        "de" => true,
-        "en" => false,
-        _ => System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "de",
+        "zh" => "zh",
+        "de" => "de",
+        "en" => "en",
+        _ => System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName switch
+        {
+            "zh" => "zh",
+            "de" => "de",
+            _ => "en",
+        },
     };
+
+    public static bool IsGerman(string? setting = "auto") => Resolve(setting) == "de";
+    public static bool IsChinese(string? setting = "auto") => Resolve(setting) == "zh";
 }
 
 public sealed class CoolingSettings
@@ -472,41 +490,45 @@ public sealed class Scene
         return null;
     }
 
-    /// <summary>The default scenes, named in German or English (null = system language).</summary>
-    public static List<Scene> Defaults(bool? german = null)
+    /// <summary>The default scenes, named in Chinese, German or English (null = system language).</summary>
+    public static List<Scene> Defaults(bool? german = null) =>
+        DefaultsForLang(german is true ? "de" : german is false ? "en" : Language.Resolve());
+
+    public static List<Scene> DefaultsForLang(string lang)
     {
-        var de = german ?? Language.IsGerman();
+        var zh = lang == "zh";
+        var de = lang == "de";
         KeyboardSettings Kb(Action<KeyboardSettings> f) { var k = new KeyboardSettings(); f(k); return k; }
         return
         [
             new Scene
             {
-                Name = de ? "Film" : "Movie", Icon = "🎬", Profile = PerformanceProfile.Quiet,
+                Name = zh ? "影音" : de ? "Film" : "Movie", Icon = "🎬", Profile = PerformanceProfile.Quiet,
                 Keyboard = Kb(k => { k.Effect = LightingEffectKind.Ambient; k.Brightness = 60; }),
             },
             new Scene
             {
-                Name = "Gaming", Icon = "🎮", Profile = PerformanceProfile.Performance, FanMode = Core.FanMode.Auto,
+                Name = zh ? "游戏" : "Gaming", Icon = "🎮", Profile = PerformanceProfile.Performance, FanMode = Core.FanMode.Auto,
                 Keyboard = Kb(k => { k.Effect = LightingEffectKind.Temperature; k.Brightness = 100; }),
             },
             new Scene
             {
-                Name = de ? "Musik" : "Music", Icon = "🎵", Profile = PerformanceProfile.Entertainment,
+                Name = zh ? "音乐" : de ? "Musik" : "Music", Icon = "🎵", Profile = PerformanceProfile.Entertainment,
                 Keyboard = Kb(k => { k.Effect = LightingEffectKind.Music; k.Brightness = 100; }),
             },
             new Scene
             {
-                Name = de ? "Arbeit" : "Work", Icon = "💼", Profile = PerformanceProfile.Entertainment,
+                Name = zh ? "办公" : de ? "Arbeit" : "Work", Icon = "💼", Profile = PerformanceProfile.Entertainment,
                 Keyboard = Kb(k => { k.Effect = LightingEffectKind.Static; k.Color = new RgbColor(255, 255, 255); k.Brightness = 70; }),
             },
             new Scene
             {
-                Name = de ? "Nacht" : "Night", Icon = "🌙", Profile = PerformanceProfile.Quiet,
+                Name = zh ? "夜间" : de ? "Nacht" : "Night", Icon = "🌙", Profile = PerformanceProfile.Quiet,
                 Keyboard = Kb(k => { k.Effect = LightingEffectKind.Static; k.Color = new RgbColor(255, 90, 20); k.Brightness = 20; }),
             },
             new Scene
             {
-                Name = de ? "Akku sparen" : "Battery saver", Icon = "🔋", Profile = PerformanceProfile.PowerSaving,
+                Name = zh ? "省电" : de ? "Akku sparen" : "Battery saver", Icon = "🔋", Profile = PerformanceProfile.PowerSaving,
                 WindowsPowerMode = Core.WindowsPowerMode.BestEfficiency,
                 Keyboard = Kb(k => { k.Effect = LightingEffectKind.Off; }),
             },

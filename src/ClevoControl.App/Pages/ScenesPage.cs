@@ -38,11 +38,11 @@ public sealed class ScenesPage(ControlCenter cc) : AppPage(cc)
     }
 
     public static string HotkeyText(int index) =>
-        Loc.T($"Strg+Alt+Umschalt+{index}", $"Ctrl+Alt+Shift+{index}");
+        Loc.T($"Strg+Alt+Umschalt+{index}", $"Ctrl+Alt+Shift+{index}", $"Ctrl+Alt+Shift+{index}");
 
     /// <summary>"Statisch #FF008C, 100 %" – what the lighting part of a scene does.</summary>
     public static string LightText(KeyboardSettings kb, string separator = ", ") =>
-        !kb.Enabled || kb.Effect == LightingEffectKind.Off ? Loc.T("aus", "off")
+        !kb.Enabled || kb.Effect == LightingEffectKind.Off ? Loc.T("aus", "off", "关")
         : LightingPage.EffectName(kb.Effect) + (kb.Effect is LightingEffectKind.Static ? " " + kb.Color.ToHex() : "") + $"{separator}{kb.Brightness} %";
 
     /// <summary>"„Gaming“ wird von der Automatik für „Spiele“ verwendet."</summary>
@@ -50,37 +50,43 @@ public sealed class ScenesPage(ControlCenter cc) : AppPage(cc)
     {
         var where = usages.Select(u => u.Category is { } c ? $"„{AutomationPage.CategoryName(c)}“" : $"„{u.Rule!.DisplayName ?? u.Rule.ProcessName}“").ToList();
         var whereEn = where.Select(w => "“" + w[1..^1] + "”").ToList();
+        var whereZh = where.Select(w => "「" + w[1..^1] + "」").ToList();
         static string Join(List<string> l, string and) => l.Count <= 1 ? string.Concat(l) : string.Join(", ", l.Take(l.Count - 1)) + and + l[^1];
         return Loc.T($"„{sceneName}“ wird von der Automatik für {Join(where, " und ")} verwendet.",
-            $"“{sceneName}” is used by the automation for {Join(whereEn, " and ")}.");
+            $"“{sceneName}” is used by the automation for {Join(whereEn, " and ")}.",
+            $"场景「{sceneName}」正被自动切换用于{string.Join("、", whereZh)}。");
     }
 
     public override UIElement Build()
     {
         var root = new StackPanel();
-        root.Children.Add(Ui.PageTitle(Loc.T("Szenen", "Scenes")));
+        root.Children.Add(Ui.PageTitle(Loc.T("Szenen", "Scenes", "场景模式")));
         root.Children.Add(Ui.PageSubtitle(Loc.T("Speichere Licht, Lüfter, Leistung und Lautstärke als Szene und wechsle per Klick oder über das Symbol im Infobereich.",
-            "Save light, fans, performance and volume as a scene and switch with one click or from the tray icon.")));
+            "Save light, fans, performance and volume as a scene and switch with one click or from the tray icon.",
+            "将灯效、风扇、性能模式与音量打包保存为场景，一键或在系统托盘中快速切换。")));
 
         if (!Cc.Settings.General.SceneHotkeys)
             root.Children.Add(Ui.InfoBar(Loc.T("Tipp: Mit Tastenkürzeln schaltest du Szenen, ohne die App zu öffnen. Aktivieren unter Einstellungen → Globale Tastenkürzel.",
-                "Tip: switch scenes without opening the app using hotkeys. Turn on in Settings → Global hotkeys.")));
+                "Tip: switch scenes without opening the app using hotkeys. Turn on in Settings → Global hotkeys.",
+                "提示：在「设置 → 全局快捷键」中开启快捷键后，无需打开窗口即可随时切换场景。")));
 
-        var save = Ui.Button(Loc.T("Szene speichern …", "Save scene …"), () => EditScene(-1), accent: true, icon: Icons.Add);
-        root.Children.Add(Ui.Card(save, Loc.T("Neue Szene", "New scene"),
+        var save = Ui.Button(Loc.T("Szene speichern …", "Save scene …", "保存当前状态为场景 …"), () => EditScene(-1), accent: true, icon: Icons.Add);
+        root.Children.Add(Ui.Card(save, Loc.T("Neue Szene", "New scene", "新建场景"),
             Loc.T("Speichert die ausgewählten Teile des aktuellen Zustands: Beleuchtung, Leistungsprofil, Lüfter, Lautstärke.",
-                "Saves the chosen parts of the current state: lighting, performance profile, fans, volume."), Icons.Add));
+                "Saves the chosen parts of the current state: lighting, performance profile, fans, volume.",
+                "按需保存当前键盘灯效、性能模式、风扇调速与系统音量。"), Icons.Add));
 
         root.Children.Add(_undoHost);
         _list = new StackPanel();
         root.Children.Add(_list);
         Fill();
 
-        root.Children.Add(Ui.Button(Loc.T("Standardszenen wiederherstellen", "Restore default scenes"), () =>
+        root.Children.Add(Ui.Button(Loc.T("Standardszenen wiederherstellen", "Restore default scenes", "恢复默认场景"), () =>
         {
             if (!Confirm(Loc.T("Alle eigenen Szenen werden durch die Standardszenen ersetzt. Zuordnungen der Automatik zu Szenen, die es dann nicht mehr gibt, werden entfernt. Fortfahren?",
-                "All your scenes will be replaced by the default scenes. Automation mappings to scenes that no longer exist are removed. Continue?"))) return;
-            Cc.RestoreDefaultScenes(Loc.German);
+                "All your scenes will be replaced by the default scenes. Automation mappings to scenes that no longer exist are removed. Continue?",
+                "所有自定义场景将被替换为默认场景，指向已不存在场景的自动切换规则也会被清除。是否继续？"))) return;
+            Cc.RestoreDefaultScenesForLang(Loc.Current);
             Fill();
         }));
 
@@ -118,10 +124,10 @@ public sealed class ScenesPage(ControlCenter cc) : AppPage(cc)
             g.Children.Add(ic);
 
             var parts = new List<string>();
-            if (scene.Keyboard is { } kb) parts.Add(kb.Enabled && kb.Effect != LightingEffectKind.Off ? LightText(kb, " · ") : Loc.T("Licht aus", "Light off"));
+            if (scene.Keyboard is { } kb) parts.Add(kb.Enabled && kb.Effect != LightingEffectKind.Off ? LightText(kb, " · ") : Loc.T("Licht aus", "Light off", "背光关闭"));
             if (scene.Profile is { } p) parts.Add(PowerPage.ProfileName(p));
-            if (scene.FanMode is { } f) parts.Add(Loc.T("Lüfter: ", "Fans: ") + FansPage.ModeName(f));
-            if (scene.Volume is { } v) parts.Add(Loc.T("Lautstärke ", "Volume ") + v + " %");
+            if (scene.FanMode is { } f) parts.Add(Loc.T("Lüfter: ", "Fans: ", "风扇：") + FansPage.ModeName(f));
+            if (scene.Volume is { } v) parts.Add(Loc.T("Lautstärke ", "Volume ", "音量 ") + v + " %");
 
             var head = new WrapPanel();
             head.Children.Add(Ui.Text(scene.Name, 15, true));
@@ -140,18 +146,18 @@ public sealed class ScenesPage(ControlCenter cc) : AppPage(cc)
 
             var buttons = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
             var applied = ReferenceEquals(_justApplied, scene);
-            var apply = Ui.Button(applied ? Loc.T("✓ Angewendet", "✓ Applied") : Loc.T("Anwenden", "Apply"), () => Apply(scene), accent: true);
+            var apply = Ui.Button(applied ? Loc.T("✓ Angewendet", "✓ Applied", "✓ 已应用") : Loc.T("Anwenden", "Apply", "应用"), () => Apply(scene), accent: true);
             apply.MinWidth = 112;
             buttons.Children.Add(apply);
             // Up/down always take their space so the buttons of all rows line up.
-            var up = Ui.IconButton(Icons.Up, Loc.T("Nach oben", "Move up"), () => { Cc.MoveScene(idx, -1); Fill(); });
+            var up = Ui.IconButton(Icons.Up, Loc.T("Nach oben", "Move up", "上移"), () => { Cc.MoveScene(idx, -1); Fill(); });
             if (i == 0) up.Visibility = Visibility.Hidden;
             buttons.Children.Add(up);
-            var down = Ui.IconButton("\uE74B", Loc.T("Nach unten", "Move down"), () => { Cc.MoveScene(idx, 1); Fill(); });
+            var down = Ui.IconButton("\uE74B", Loc.T("Nach unten", "Move down", "下移"), () => { Cc.MoveScene(idx, 1); Fill(); });
             if (i == scenes.Count - 1) down.Visibility = Visibility.Hidden;
             buttons.Children.Add(down);
-            buttons.Children.Add(Ui.Button(Loc.T("Bearbeiten", "Edit"), () => EditScene(idx), icon: Icons.Edit));
-            buttons.Children.Add(Ui.IconButton(Icons.Delete, Loc.T("Löschen", "Delete"), () => Delete(scene)));
+            buttons.Children.Add(Ui.Button(Loc.T("Bearbeiten", "Edit", "编辑"), () => EditScene(idx), icon: Icons.Edit));
+            buttons.Children.Add(Ui.IconButton(Icons.Delete, Loc.T("Löschen", "Delete", "删除"), () => Delete(scene)));
             Grid.SetColumn(buttons, 2);
             g.Children.Add(buttons);
             _list.Children.Add(Ui.Card(g));
@@ -162,7 +168,7 @@ public sealed class ScenesPage(ControlCenter cc) : AppPage(cc)
 
     private static Border ActiveBadge()
     {
-        var t = new TextBlock { Text = Loc.T("Aktiv", "Active"), FontSize = 11, FontWeight = FontWeights.SemiBold };
+        var t = new TextBlock { Text = Loc.T("Aktiv", "Active", "当前"), FontSize = 11, FontWeight = FontWeights.SemiBold };
         t.SetResourceReference(TextBlock.ForegroundProperty, "TextOnAccentFillColorPrimaryBrush");
         var b = new Border { CornerRadius = new CornerRadius(4), Padding = new Thickness(7, 1, 7, 2), Margin = new Thickness(10, 0, 0, 0), Child = t, VerticalAlignment = VerticalAlignment.Center };
         b.SetResourceReference(Border.BackgroundProperty, Ui.Accent);
@@ -185,10 +191,10 @@ public sealed class ScenesPage(ControlCenter cc) : AppPage(cc)
     private void Delete(Scene scene)
     {
         var uses = Cc.SceneUsages(scene);
-        if (uses.Count > 0 && !Confirm(UsageText(scene.Name, uses) + Loc.T(" Die Zuordnung wird entfernt. Trotzdem löschen?", " The mapping will be removed. Delete anyway?"))) return;
+        if (uses.Count > 0 && !Confirm(UsageText(scene.Name, uses) + Loc.T(" Die Zuordnung wird entfernt. Trotzdem löschen?", " The mapping will be removed. Delete anyway?", " 删除后对应映射将被移除，仍要删除吗？"))) return;
         var removal = Cc.DeleteScene(scene);
         Fill();
-        Ui.ShowUndo(_undoHost, Loc.T($"„{scene.Name}“ entfernt", $"“{scene.Name}” removed"), () => { Cc.RestoreScene(removal); Fill(); });
+        Ui.ShowUndo(_undoHost, Loc.T($"„{scene.Name}“ entfernt", $"“{scene.Name}” removed", $"已删除场景「{scene.Name}」"), () => { Cc.RestoreScene(removal); Fill(); });
     }
 
     /// <summary>New scene (<paramref name="index"/> = -1) or edit an existing one.</summary>
@@ -210,7 +216,7 @@ public sealed class ScenesPage(ControlCenter cc) : AppPage(cc)
     {
         var current = Cc.CaptureScene("", "");
         var owner = Application.Current.MainWindow;
-        var title = existing is null ? Loc.T("Szene speichern", "Save scene") : Loc.T("Szene bearbeiten", "Edit scene");
+        var title = existing is null ? Loc.T("Szene speichern", "Save scene", "保存场景") : Loc.T("Szene bearbeiten", "Edit scene", "编辑场景");
         var w = new Window
         {
             Title = title, Width = 480, SizeToContent = SizeToContent.Height, ResizeMode = ResizeMode.NoResize, ShowInTaskbar = false,
@@ -224,18 +230,18 @@ public sealed class ScenesPage(ControlCenter cc) : AppPage(cc)
         body.Children.Add(Ui.Text(title, 20, true, bottom: 16));
 
         // Name + icon
-        body.Children.Add(Ui.Text(Loc.T("Name", "Name"), 13, bottom: 4));
+        body.Children.Add(Ui.Text(Loc.T("Name", "Name", "场景名称"), 13, bottom: 4));
         var name = new TextBox { Text = existing?.Name ?? "" };
-        System.Windows.Automation.AutomationProperties.SetName(name, Loc.T("Name", "Name"));
+        System.Windows.Automation.AutomationProperties.SetName(name, Loc.T("Name", "Name", "场景名称"));
         var icon = new ComboBox { Width = 70, Margin = new Thickness(8, 0, 0, 0) };
-        System.Windows.Automation.AutomationProperties.SetName(icon, Loc.T("Symbol", "Icon"));
+        System.Windows.Automation.AutomationProperties.SetName(icon, Loc.T("Symbol", "Icon", "图标"));
         foreach (var gl in IconChoices) icon.Items.Add(new ComboBoxItem { Content = Ui.Icon(gl, 16), Tag = gl });
         var glyph = existing is null ? Icons.Star : IconGlyph(existing.Icon);
         icon.SelectedIndex = Math.Max(0, Array.IndexOf(IconChoices, glyph));
         var nameRow = new DockPanel();
         DockPanel.SetDock(icon, Dock.Right);
         nameRow.Children.Add(icon);
-        nameRow.Children.Add(WithPlaceholder(name, Loc.T("z. B. Abends", "e.g. Evening")));
+        nameRow.Children.Add(WithPlaceholder(name, Loc.T("z. B. Abends", "e.g. Evening", "例如：夜间")));
         body.Children.Add(nameRow);
         var error = Ui.Text("", 12);
         error.SetResourceReference(TextBlock.ForegroundProperty, "SystemFillColorCriticalBrush");
@@ -243,7 +249,7 @@ public sealed class ScenesPage(ControlCenter cc) : AppPage(cc)
         body.Children.Add(error);
 
         // Parts
-        var partsHead = Ui.Text(Loc.T("Was soll die Szene enthalten?", "What should the scene contain?"), 13, true, bottom: 8);
+        var partsHead = Ui.Text(Loc.T("Was soll die Szene enthalten?", "What should the scene contain?", "此场景包含哪些设置项？"), 13, true, bottom: 8);
         partsHead.Margin = new Thickness(0, 14, 0, 8);
         body.Children.Add(partsHead);
         CheckBox? recapture = null;
@@ -251,10 +257,10 @@ public sealed class ScenesPage(ControlCenter cc) : AppPage(cc)
         Scene Source(SceneParts p) => UseStored(p) ? existing! : current;
         var parts = new (SceneParts Part, string Label, Func<Scene, string?> Value)[]
         {
-            (SceneParts.Lighting, Loc.T("Beleuchtung", "Lighting"), s => s.Keyboard is { } kb ? LightText(kb) : null),
-            (SceneParts.Profile, Loc.T("Leistungsprofil", "Performance profile"), s => s.Profile is { } p ? PowerPage.ProfileName(p) : null),
-            (SceneParts.Fans, Loc.T("Lüftermodus", "Fan mode"), s => s.FanMode is { } f ? FansPage.ModeName(f) : null),
-            (SceneParts.Volume, Loc.T("Lautstärke", "Volume"), s => s.Volume is { } v ? v + " %" : null),
+            (SceneParts.Lighting, Loc.T("Beleuchtung", "Lighting", "键盘灯效"), s => s.Keyboard is { } kb ? LightText(kb) : null),
+            (SceneParts.Profile, Loc.T("Leistungsprofil", "Performance profile", "性能模式"), s => s.Profile is { } p ? PowerPage.ProfileName(p) : null),
+            (SceneParts.Fans, Loc.T("Lüftermodus", "Fan mode", "风扇模式"), s => s.FanMode is { } f ? FansPage.ModeName(f) : null),
+            (SceneParts.Volume, Loc.T("Lautstärke", "Volume", "系统音量"), s => s.Volume is { } v ? v + " %" : null),
         };
         var initial = existing?.Parts ?? (SceneParts.Lighting | SceneParts.Profile);
         var boxes = new List<(CheckBox Box, SceneParts Part, string Label, Func<Scene, string?> Value)>();
@@ -268,14 +274,14 @@ public sealed class ScenesPage(ControlCenter cc) : AppPage(cc)
         {
             recapture = new CheckBox
             {
-                Content = Loc.T("Gespeicherte Werte durch den aktuellen Zustand ersetzen", "Replace stored values with the current state"),
+                Content = Loc.T("Gespeicherte Werte durch den aktuellen Zustand ersetzen", "Replace stored values with the current state", "用当前电脑状态覆盖此场景已保存的值"),
                 Margin = new Thickness(0, 8, 0, 0),
             };
             body.Children.Add(recapture);
         }
 
-        var save = Ui.Button(Loc.T("Speichern", "Save"), () => { }, accent: true);
-        var cancel = Ui.Button(Loc.T("Abbrechen", "Cancel"), w.Close);
+        var save = Ui.Button(Loc.T("Speichern", "Save", "保存"), () => { }, accent: true);
+        var cancel = Ui.Button(Loc.T("Abbrechen", "Cancel", "取消"), w.Close);
         save.MinWidth = cancel.MinWidth = 90;
         save.IsDefault = true;
         cancel.IsCancel = true;
@@ -285,14 +291,14 @@ public sealed class ScenesPage(ControlCenter cc) : AppPage(cc)
             foreach (var (box, part, label, value) in boxes)
             {
                 var v = value(Source(part));
-                box.Content = v is null ? $"{label} ({Loc.T("nicht verfügbar", "not available")})" : $"{label} ({v})";
+                box.Content = v is null ? $"{label} ({Loc.T("nicht verfügbar", "not available", "不可用")})" : $"{label} ({v})";
                 box.IsEnabled = v is not null;
                 if (v is null) box.IsChecked = false;
             }
             var chosen = boxes.Where(b => b.Box.IsChecked == true).Aggregate(SceneParts.None, (a, b) => a | b.Part);
             var problem = Scene.CheckName(Cc.Settings.Scenes, name.Text, existing);
-            error.Text = problem == SceneNameProblem.Duplicate ? Loc.T("Es gibt schon eine Szene mit diesem Namen.", "A scene with this name already exists.")
-                : chosen == SceneParts.None ? Loc.T("Wähle mindestens einen Teil aus.", "Choose at least one part.")
+            error.Text = problem == SceneNameProblem.Duplicate ? Loc.T("Es gibt schon eine Szene mit diesem Namen.", "A scene with this name already exists.", "已存在同名的场景。")
+                : chosen == SceneParts.None ? Loc.T("Wähle mindestens einen Teil aus.", "Choose at least one part.", "请至少勾选一项设置。")
                 : "";
             error.Visibility = error.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
             save.IsEnabled = problem is null && chosen != SceneParts.None;

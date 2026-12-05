@@ -85,12 +85,12 @@ public sealed class AutoProfileService : IDisposable
         return _cc.Settings.Scenes.FirstOrDefault(s => string.Equals(s.Name, name, StringComparison.OrdinalIgnoreCase));
     }
 
-    private static string CategoryText(AppCategory c, bool de) => c switch
+    private static string CategoryText(AppCategory c, string lang) => c switch
     {
-        AppCategory.Game => de ? "Spiel" : "game",
-        AppCategory.Video => de ? "Video" : "video",
-        AppCategory.Music => de ? "Musik" : "music",
-        AppCategory.Meeting => de ? "Anruf/Meeting" : "call/meeting",
+        AppCategory.Game => lang == "zh" ? "游戏" : lang == "de" ? "Spiel" : "game",
+        AppCategory.Video => lang == "zh" ? "影音" : lang == "de" ? "Video" : "video",
+        AppCategory.Music => lang == "zh" ? "音乐" : lang == "de" ? "Musik" : "music",
+        AppCategory.Meeting => lang == "zh" ? "通话/会议" : lang == "de" ? "Anruf/Meeting" : "call/meeting",
         _ => "",
     };
 
@@ -105,11 +105,14 @@ public sealed class AutoProfileService : IDisposable
                 _activeBefore = _cc.ActiveScene;
                 if (S.RestoreOnLeave) _restore = _cc.CaptureScene("restore", "");
             }
-            var de = _cc.German;
             var app = d.AppName.Length > 0 ? d.AppName : d.ProcessName;
-            _cc.ApplyScene(scene, ChangeSource.Automation, de
-                ? $"Szene „{scene.Name}“ – automatisch, weil {CategoryText(d.Category, true)} „{app}“ erkannt"
-                : $"Scene “{scene.Name}” – automatically, because {CategoryText(d.Category, false)} “{app}” was detected");
+            var desc = _cc.Lang switch
+            {
+                "zh" => $"场景「{scene.Name}」— 已自动切换（检测到{CategoryText(d.Category, "zh")}「{app}」）",
+                "de" => $"Szene „{scene.Name}“ – automatisch, weil {CategoryText(d.Category, "de")} „{app}“ erkannt",
+                _ => $"Scene “{scene.Name}” – automatically, because {CategoryText(d.Category, "en")} “{app}” was detected",
+            };
+            _cc.ApplyScene(scene, ChangeSource.Automation, desc);
             _appliedScene = scene.Name;
             Log.Info($"Auto profile: {d.AppName} ({d.Category}) -> scene \"{scene.Name}\"");
             Changed?.Invoke();
@@ -122,8 +125,13 @@ public sealed class AutoProfileService : IDisposable
         {
             if (_restore is not null)
             {
-                _cc.ApplySceneAs(_restore, ChangeSource.Automation,
-                    _cc.German ? "Vorheriger Zustand wiederhergestellt (Automatik)" : "Previous state restored (automation)", _activeBefore);
+                var desc = _cc.Lang switch
+                {
+                    "zh" => "已恢复先前状态（自动切换）",
+                    "de" => "Vorheriger Zustand wiederhergestellt (Automatik)",
+                    _ => "Previous state restored (automation)",
+                };
+                _cc.ApplySceneAs(_restore, ChangeSource.Automation, desc, _activeBefore);
                 Log.Info("Auto profile: restored previous state");
             }
             _restore = null;

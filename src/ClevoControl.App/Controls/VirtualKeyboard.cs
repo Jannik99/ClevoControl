@@ -36,7 +36,7 @@ public sealed class VirtualKeyboard : Viewbox
         if (numpad) width = Draw(_layout.NumpadRows(), width + Unit * 0.5);
         _canvas.Width = width;
         _canvas.Height = main.Count * (Unit + Gap) - Gap;
-        AutomationProperties.SetName(this, Loc.T("Tastatur", "Keyboard") + " – " + _layout.DisplayName);
+        AutomationProperties.SetName(this, Loc.T("Tastatur", "Keyboard", "键盘") + " – " + _layout.DisplayName);
     }
 
     /// <summary>Display name of a key on the user's layout (e.g. "Ü", "F5", "Entf").</summary>
@@ -117,7 +117,7 @@ public sealed class VirtualKeyboard : Viewbox
             view.Paint("ControlFillColorDefaultBrush", "ControlStrokeColorDefaultBrush", 1);
             b.Background = Brushes.Transparent;
             text.SetResourceReference(TextBlock.ForegroundProperty, "TextFillColorTertiaryBrush");
-            b.ToolTip = Loc.T("Zusatztaste – wähle sie unten als „Nur zusammen mit“", "Modifier – choose it below under “Only together with”");
+            b.ToolTip = Loc.T("Zusatztaste – wähle sie unten als „Nur zusammen mit“", "Modifier – choose it below under “Only together with”", "修饰键 — 请在下方「仅与以下按键同时按下」中勾选");
         }
         return view;
     }

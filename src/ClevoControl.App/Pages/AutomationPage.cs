@@ -15,11 +15,11 @@ public sealed class AutomationPage(ControlCenter cc) : AppPage(cc)
 
     public static string CategoryName(AppCategory c) => c switch
     {
-        AppCategory.Game => Loc.T("Spiele", "Games"),
-        AppCategory.Video => Loc.T("Filme, Serien & Videos", "Movies, series & videos"),
-        AppCategory.Music => Loc.T("Musik", "Music"),
-        AppCategory.Meeting => Loc.T("Anrufe & Meetings", "Calls & meetings"),
-        _ => Loc.T("Nichts erkannt", "Nothing detected"),
+        AppCategory.Game => Loc.T("Spiele", "Games", "游戏"),
+        AppCategory.Video => Loc.T("Filme, Serien & Videos", "Movies, series & videos", "影音与视频"),
+        AppCategory.Music => Loc.T("Musik", "Music", "音乐"),
+        AppCategory.Meeting => Loc.T("Anrufe & Meetings", "Calls & meetings", "通话与会议"),
+        _ => Loc.T("Nichts erkannt", "Nothing detected", "未检测到匹配应用"),
     };
 
     private static string CategoryIcon(AppCategory c) => c switch
@@ -34,16 +34,17 @@ public sealed class AutomationPage(ControlCenter cc) : AppPage(cc)
     public override UIElement Build()
     {
         var root = new StackPanel();
-        root.Children.Add(Ui.PageTitle(Loc.T("Automatik", "Automation")));
+        root.Children.Add(Ui.PageTitle(Loc.T("Automatik", "Automation", "自动切换")));
         root.Children.Add(Ui.PageSubtitle(Loc.T(
             "ClevoControl erkennt, was du gerade machst, und wechselt die Szene von selbst – zum Beispiel „Gaming“ beim Zocken oder „Film“ bei Netflix. Verlässt du die App, kommt alles wieder zurück.",
-            "ClevoControl recognises what you are doing and switches the scene by itself – e.g. “Gaming” while playing or “Film” on Netflix. When you leave the app, everything goes back.")));
+            "ClevoControl recognises what you are doing and switches the scene by itself – e.g. “Gaming” while playing or “Film” on Netflix. When you leave the app, everything goes back.",
+            "根据前台运行的应用自动切换场景（例如玩游戏切「游戏」、看视频切「影音」），退出应用后自动恢复先前状态。")));
 
         var status = Ui.Text("", 13);
         var statusIcon = Ui.Icon(Icons.Circle, 20);
         var combos = new List<ComboBox>();
-        root.Children.Add(Ui.SettingsCard(Icons.Sparkle, Loc.T("Szenen automatisch wechseln", "Switch scenes automatically"),
-            Loc.T("Prüft alle 1,5 Sekunden das Fenster im Vordergrund. Es werden keine Daten gespeichert oder gesendet.", "Checks the foreground window every 1.5 seconds. Nothing is stored or sent."),
+        root.Children.Add(Ui.SettingsCard(Icons.Sparkle, Loc.T("Szenen automatisch wechseln", "Switch scenes automatically", "自动切换场景"),
+            Loc.T("Prüft alle 1,5 Sekunden das Fenster im Vordergrund. Es werden keine Daten gespeichert oder gesendet.", "Checks the foreground window every 1.5 seconds. Nothing is stored or sent.", "每 1.5 秒检测一次前台窗口，所有检测均在本地完成，不记录也不上传任何数据。"),
             Ui.Toggle(A.Enabled, v =>
             {
                 A.Enabled = v;
@@ -64,14 +65,14 @@ public sealed class AutomationPage(ControlCenter cc) : AppPage(cc)
             if (!A.Enabled)
             {
                 statusIcon.Text = Icons.Info;
-                status.Text = Loc.T("Automatik ist aus – schalte sie oben ein.", "Automation is off – switch it on above.");
+                status.Text = Loc.T("Automatik ist aus – schalte sie oben ein.", "Automation is off – switch it on above.", "自动切换已关闭 — 请先开启上方开关。");
                 return;
             }
             statusIcon.Text = CategoryIcon(d.Category);
             status.Text = d.Category == AppCategory.None
-                ? Loc.T("Im Moment wird nichts Bekanntes verwendet.", "Nothing known is in use right now.")
-                : Loc.T($"Erkannt: {d.AppName} ({CategoryName(d.Category)})", $"Detected: {d.AppName} ({CategoryName(d.Category)})")
-                  + (Cc.AutoProfiles.ActiveScene is { } s ? Loc.T($" · Szene „{s}“ aktiv", $" · scene “{s}” active") : "");
+                ? Loc.T("Im Moment wird nichts Bekanntes verwendet.", "Nothing known is in use right now.", "当前前台未检测到已收录应用。")
+                : Loc.T($"Erkannt: {d.AppName} ({CategoryName(d.Category)})", $"Detected: {d.AppName} ({CategoryName(d.Category)})", $"已检测到：{d.AppName}（{CategoryName(d.Category)}）")
+                  + (Cc.AutoProfiles.ActiveScene is { } s ? Loc.T($" · Szene „{s}“ aktiv", $" · scene “{s}” active", $" · 已启用场景「{s}」") : "");
         }
         Refresh();
         _timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
@@ -81,7 +82,7 @@ public sealed class AutomationPage(ControlCenter cc) : AppPage(cc)
 
         // Category → scene
         var map = new StackPanel();
-        var sceneItems = new List<(string, string)> { ("", Loc.T("Nichts ändern", "Do nothing")) };
+        var sceneItems = new List<(string, string)> { ("", Loc.T("Nichts ändern", "Do nothing", "不切换")) };
         sceneItems.AddRange(Cc.Settings.Scenes.Select(s => (s.Name, s.Name)));
         foreach (var c in new[] { AppCategory.Game, AppCategory.Video, AppCategory.Music, AppCategory.Meeting })
         {
@@ -99,24 +100,26 @@ public sealed class AutomationPage(ControlCenter cc) : AppPage(cc)
             var desc = c switch
             {
                 AppCategory.Game => Loc.T($"{count} bekannte Spiele plus automatisch alle aus Steam, Epic, GOG, EA, Ubisoft, Battle.net, Riot und Xbox sowie Unreal-Engine- und Vollbild-Spiele",
-                    $"{count} known games plus automatically everything from Steam, Epic, GOG, EA, Ubisoft, Battle.net, Riot and Xbox, Unreal Engine and fullscreen games"),
+                    $"{count} known games plus automatically everything from Steam, Epic, GOG, EA, Ubisoft, Battle.net, Riot and Xbox, Unreal Engine and fullscreen games",
+                    $"内置 {count} 款常见游戏，并自动识别 Steam、Epic、GOG、EA、育碧、战网、Riot、Xbox 平台及虚幻引擎与全屏游戏"),
                 AppCategory.Video => Loc.T($"{count} Player und Streamingdienste – auch im Browser (Netflix, YouTube, Disney+, Prime Video, Twitch …)",
-                    $"{count} players and streaming services – also in the browser (Netflix, YouTube, Disney+, Prime Video, Twitch …)"),
-                AppCategory.Music => Loc.T($"{count} Musik-Apps und -Dienste (Spotify, Apple Music, TIDAL, YouTube Music …)", $"{count} music apps and services (Spotify, Apple Music, TIDAL, YouTube Music …)"),
-                _ => Loc.T($"{count} Apps (Teams, Zoom, Discord, Meet …)", $"{count} apps (Teams, Zoom, Discord, Meet …)"),
+                    $"{count} players and streaming services – also in the browser (Netflix, YouTube, Disney+, Prime Video, Twitch …)",
+                    $"内置 {count} 款播放器及网页视频网站（Netflix、YouTube、Disney+、Prime Video、Twitch 等）"),
+                AppCategory.Music => Loc.T($"{count} Musik-Apps und -Dienste (Spotify, Apple Music, TIDAL, YouTube Music …)", $"{count} music apps and services (Spotify, Apple Music, TIDAL, YouTube Music …)", $"内置 {count} 款音乐应用与流媒体（Spotify、Apple Music、TIDAL、YouTube Music 等）"),
+                _ => Loc.T($"{count} Apps (Teams, Zoom, Discord, Meet …)", $"{count} apps (Teams, Zoom, Discord, Meet …)", $"内置 {count} 款会议与语音应用（Teams、Zoom、Discord、Meet 等）"),
             };
             map.Children.Add(Ui.SettingsCard(CategoryIcon(c), CategoryName(c), desc, combo));
         }
-        root.Children.Add(Ui.Section(Loc.T("Welche Szene wann?", "Which scene when?")));
+        root.Children.Add(Ui.Section(Loc.T("Welche Szene wann?", "Which scene when?", "应用分类与场景映射")));
         root.Children.Add(map);
 
         // Options
         root.Children.Add(new Border { Height = 12 });
-        root.Children.Add(Ui.SettingsCard(Icons.History, Loc.T("Danach zurückwechseln", "Switch back afterwards"),
-            Loc.T("Stellt den vorherigen Zustand wieder her, sobald du die App verlässt.", "Restores the previous state as soon as you leave the app."),
+        root.Children.Add(Ui.SettingsCard(Icons.History, Loc.T("Danach zurückwechseln", "Switch back afterwards", "离开应用后自动恢复"),
+            Loc.T("Stellt den vorherigen Zustand wieder her, sobald du die App verlässt.", "Restores the previous state as soon as you leave the app.", "切出或关闭目标应用后，自动还原切换前的灯效、风扇与性能设置。"),
             Ui.Toggle(A.RestoreOnLeave, v => { A.RestoreOnLeave = v; Cc.Store.SaveSoon(); })));
-        root.Children.Add(Ui.SettingsCard(Icons.Max, Loc.T("Vollbild-Programme als Spiel behandeln", "Treat fullscreen programs as games"),
-            Loc.T("Erkennt auch Spiele, die nicht im Katalog stehen.", "Also detects games that are not in the catalog."),
+        root.Children.Add(Ui.SettingsCard(Icons.Max, Loc.T("Vollbild-Programme als Spiel behandeln", "Treat fullscreen programs as games", "将独占全屏程序识别为游戏"),
+            Loc.T("Erkennt auch Spiele, die nicht im Katalog stehen.", "Also detects games that are not in the catalog.", "用于识别未收录在内置名单中的游戏。"),
             Ui.Toggle(A.DetectFullscreenGames, v => { A.DetectFullscreenGames = v; Cc.Store.SaveSoon(); })));
 
         root.Children.Add(OwnRules());
@@ -135,14 +138,14 @@ public sealed class AutomationPage(ControlCenter cc) : AppPage(cc)
         foreach (var rule in A.CustomRules.ToList())
         {
             var r = rule;
-            var del = Ui.IconButton(Icons.Delete, Loc.T("Löschen", "Delete"), () =>
+            var del = Ui.IconButton(Icons.Delete, Loc.T("Löschen", "Delete", "删除"), () =>
             {
                 var index = A.CustomRules.IndexOf(r);
                 A.CustomRules.Remove(r);
                 Cc.Store.SaveSoon();
                 FillRules();
                 _rulesUndo.Children.Clear();
-                Ui.ShowUndo(_rulesUndo, Loc.T($"„{r.DisplayName ?? r.ProcessName}“ entfernt", $"“{r.DisplayName ?? r.ProcessName}” removed"), () =>
+                Ui.ShowUndo(_rulesUndo, Loc.T($"„{r.DisplayName ?? r.ProcessName}“ entfernt", $"“{r.DisplayName ?? r.ProcessName}” removed", $"已移除「{r.DisplayName ?? r.ProcessName}」"), () =>
                 {
                     A.CustomRules.Insert(Math.Clamp(index, 0, A.CustomRules.Count), r);
                     Cc.Store.SaveSoon();
@@ -150,7 +153,7 @@ public sealed class AutomationPage(ControlCenter cc) : AppPage(cc)
                 });
             });
             del.Margin = new Thickness(0);
-            var what = r.SceneName is { Length: > 0 } scene ? Loc.T($"Szene „{scene}“", $"scene “{scene}”") : CategoryName(r.Category);
+            var what = r.SceneName is { Length: > 0 } scene ? Loc.T($"Szene „{scene}“", $"scene “{scene}”", $"场景「{scene}」") : CategoryName(r.Category);
             _rules.Children.Add(Ui.Row($"{r.DisplayName ?? r.ProcessName}  →  {what}", del, r.ProcessName + ".exe", 8));
         }
     }
@@ -175,43 +178,45 @@ public sealed class AutomationPage(ControlCenter cc) : AppPage(cc)
         s.Children.Add(_rulesUndo);
 
         // Add the current foreground app (or type a process name).
-        var name = new TextBox { MinWidth = 200, ToolTip = Loc.T("Prozessname ohne .exe", "Process name without .exe") };
-        System.Windows.Automation.AutomationProperties.SetName(name, Loc.T("Prozessname", "Process name"));
+        var name = new TextBox { MinWidth = 200, ToolTip = Loc.T("Prozessname ohne .exe", "Process name without .exe", "进程名（不含 .exe）") };
+        System.Windows.Automation.AutomationProperties.SetName(name, Loc.T("Prozessname", "Process name", "进程名"));
         var cat = AppCategory.Game;
         var catCombo = Ui.Combo(new[] { AppCategory.Game, AppCategory.Video, AppCategory.Music, AppCategory.Meeting }.Select(c => (c, CategoryName(c))), cat, c => cat = c, 200);
-        var pick = Ui.Button(Loc.T("Zuletzt benutzte App übernehmen", "Use last app"), () =>
+        var pick = Ui.Button(Loc.T("Zuletzt benutzte App übernehmen", "Use last app", "填入刚切出的应用"), () =>
         {
             if (Cc.AutoProfiles.LastForeign is not { } p)
             {
                 _rulesUndo.Children.Clear();
                 _rulesUndo.Children.Add(Ui.InfoBar(Loc.T("Noch keine andere App erkannt. Starte sie, wechsle hierher und versuche es noch einmal.",
-                    "No other app seen yet. Start it, switch back here and try again.")));
+                    "No other app seen yet. Start it, switch back here and try again.",
+                    "尚未记录到其他应用。请先切到目标程序，再切回本窗口重试。")));
                 return;
             }
             _rulesUndo.Children.Clear();
             if (AddRule(p, cat) is { } added)
-                Ui.ShowUndo(_rulesUndo, Loc.T($"„{added}“ → {CategoryName(cat)} hinzugefügt", $"“{added}” → {CategoryName(cat)} added"), () =>
+                Ui.ShowUndo(_rulesUndo, Loc.T($"„{added}“ → {CategoryName(cat)} hinzugefügt", $"“{added}” → {CategoryName(cat)} added", $"已添加规则：「{added}」→ {CategoryName(cat)}"), () =>
                 {
                     A.CustomRules.RemoveAll(x => string.Equals(x.ProcessName, added, StringComparison.OrdinalIgnoreCase));
                     Cc.Store.SaveSoon();
                     FillRules();
                 });
         }, icon: Icons.Refresh);
-        var add = Ui.Button(Loc.T("Hinzufügen", "Add"), () =>
+        var add = Ui.Button(Loc.T("Hinzufügen", "Add", "添加"), () =>
         {
             if (AddRule(name.Text, cat) is not null) name.Text = "";
         }, accent: true, icon: Icons.Add);
         var row = new WrapPanel();
         name.Margin = new Thickness(0, 0, 8, 8);
         catCombo.Margin = new Thickness(0, 0, 8, 8);
-        row.Children.Add(ScenesPage.WithPlaceholder(name, Loc.T("Prozessname, z. B. obs64", "Process name, e.g. obs64")));
+        row.Children.Add(ScenesPage.WithPlaceholder(name, Loc.T("Prozessname, z. B. obs64", "Process name, e.g. obs64", "进程名，例如 obs64")));
         row.Children.Add(catCombo);
         row.Children.Add(add);
         row.Children.Add(pick);
         s.Children.Add(row);
         s.Children.Add(Ui.Text(Loc.T("Tipp: Starte die App, wechsle hierher, wähle die Kategorie und klicke auf „Zuletzt benutzte App übernehmen“.",
-            "Tip: start the app, switch here, choose the category and click “Use last app”."), 12, sub: true));
-        return Ui.Card(s, Loc.T("Eigene Apps", "Your own apps"), Loc.T("Für Programme, die nicht erkannt werden.", "For programs that are not recognised."), Icons.Add);
+            "Tip: start the app, switch here, choose the category and click “Use last app”.",
+            "小技巧：先打开目标应用，再切回本页选择分类并点击「填入刚切出的应用」即可。"), 12, sub: true));
+        return Ui.Card(s, Loc.T("Eigene Apps", "Your own apps", "自定义应用规则"), Loc.T("Für Programme, die nicht erkannt werden.", "For programs that are not recognised.", "为未被自动识别的程序手动指定分类。"), Icons.Add);
     }
 
     private Border Catalog()
@@ -238,8 +243,8 @@ public sealed class AutomationPage(ControlCenter cc) : AppPage(cc)
         }
         search.TextChanged += (_, _) => Fill();
         Fill();
-        var label = Ui.Text(Loc.T("Suchen", "Search"), 12, sub: true, bottom: 4);
-        return Ui.Card(Ui.Stack(label, search, list), Loc.T($"Unterstützte Apps ({AppCatalog.Count})", $"Supported apps ({AppCatalog.Count})"),
-            Loc.T("Dazu kommen automatisch alle Spiele aus den bekannten Spiele-Bibliotheken.", "Plus all games from the known game libraries, automatically."), Icons.Star);
+        var label = Ui.Text(Loc.T("Suchen", "Search", "搜索应用"), 12, sub: true, bottom: 4);
+        return Ui.Card(Ui.Stack(label, search, list), Loc.T($"Unterstützte Apps ({AppCatalog.Count})", $"Supported apps ({AppCatalog.Count})", $"内置支持的应用目录（{AppCatalog.Count}）"),
+            Loc.T("Dazu kommen automatisch alle Spiele aus den bekannten Spiele-Bibliotheken.", "Plus all games from the known game libraries, automatically.", "此外还会自动识别各大游戏平台库中的所有游戏。"), Icons.Star);
     }
 }

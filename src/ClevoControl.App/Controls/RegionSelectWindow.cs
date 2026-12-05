@@ -40,7 +40,8 @@ public sealed class RegionSelectWindow : Window
             Child = new TextBlock
             {
                 Text = Loc.T("Ziehe einen Rahmen eng um die Lebens-/Manaleiste (am besten wenn sie VOLL ist). Esc = Abbrechen",
-                             "Drag a tight box around the health/mana bar (ideally while it is FULL). Esc = cancel"),
+                             "Drag a tight box around the health/mana bar (ideally while it is FULL). Esc = cancel",
+                             "请紧贴血条/蓝条拖选一个矩形区域（建议在满血/满蓝状态下选取）。按 Esc 取消"),
                 Foreground = Brushes.White, FontSize = 15,
             },
         };

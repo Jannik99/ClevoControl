@@ -42,7 +42,7 @@
 | **System** | Model, BIOS, EC firmware, drivers – copied for bug reports with one click; overview of Clevo background software, and switching off its autostart in *Settings* |
 | **Battery** | Health, capacity, cycles; **FlexiCharger** charge limit on models that expose it to software (experimental) |
 | **Performance** | Clevo profiles (Quiet, Power saving, Performance, Entertainment), Windows power mode, automatic AC/battery switching, lower refresh rate on battery |
-| **More** | Volume (in quick settings) / mute / mic mute / output device, Windows-key lock, scenes with hotkeys (Ctrl+Alt+Shift+1…9, opt-in), tray menu, autostart, light & dark mode, German & English |
+| **More** | Volume (in quick settings) / mute / mic mute / output device, Windows-key lock, scenes with hotkeys (Ctrl+Alt+Shift+1…9, opt-in), tray menu, autostart, light & dark mode, German, English & Simplified Chinese |
 | **Automation** | Recognises the app in the foreground and switches scenes by itself: **181 known apps** (games, video players, streaming in the browser – Netflix, YouTube, Disney+, Prime Video, Twitch … –, music, meetings) plus **every game** from Steam, Epic, GOG, EA, Ubisoft, Battle.net, Riot and Xbox, Unreal Engine and fullscreen games; restores the previous state afterwards |
 | **Quick settings** | Windows 11 style tiles on the home page (keyboard light, profile, fans full, CPU throttling, screen color, Win key, mute, mic …), configurable, plus volume, screen and keyboard brightness |
 | **Scripting** | Local HTTP API (127.0.0.1 only) and the `clevoctl` command-line tool |

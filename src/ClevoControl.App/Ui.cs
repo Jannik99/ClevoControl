@@ -8,20 +8,58 @@ using ClevoControl.Core;
 
 namespace ClevoControl.App;
 
-/// <summary>Tiny two-language localisation: T("Deutsch", "English").</summary>
+/// <summary>Tiny three-language localisation: T("Deutsch", "English", "简体中文").</summary>
 public static class Loc
 {
-    public static bool German { get; set; } = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "de";
+    public static string Current { get; set; } = ClevoControl.Core.Settings.Language.Resolve("auto");
+    public static bool German => Current == "de";
+    public static bool Chinese => Current == "zh";
 
     public static void Init(string setting) =>
-        German = setting switch
-        {
-            "de" => true,
-            "en" => false,
-            _ => CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "de",
-        };
+        Current = ClevoControl.Core.Settings.Language.Resolve(setting);
 
-    public static string T(string de, string en) => German ? de : en;
+    public static string T(string de, string en, string zh) => Current switch
+    {
+        "zh" => zh,
+        "de" => de,
+        _ => en,
+    };
+
+    public static string T(string de, string en) => Current switch
+    {
+        "zh" => ZhCoreMap.TryGetValue(en, out var zh) ? zh : en,
+        "de" => de,
+        _ => en,
+    };
+
+    // Translations for two-argument Core callbacks such as VendorAutostart.Text.
+    private static readonly Dictionary<string, string> ZhCoreMap = new(StringComparer.Ordinal)
+    {
+        ["Clevo background service: starts the Fn-key app and handles power events."] = "蓝天后台服务：启动 Fn 快捷键程序并处理电源事件。",
+        ["Without this service, Fn keys and on-screen popups (OSD) may stop working. ClevoControl itself does not need it."] = "关闭此服务可能导致 Fn 快捷键和屏幕弹窗（OSD）失效；ClevoControl 本身不依赖它。",
+        ["Fn keys and on-screen popups (caps lock, volume …)."] = "Fn 快捷键与屏幕弹窗提示（大小写锁定、音量等）。",
+        ["Without it, some Fn keys and the OSD may stop working."] = "关闭后部分 Fn 快捷键和屏幕提示可能无法使用。",
+        ["Clevo helper service for hotkeys."] = "蓝天快捷键辅助服务。",
+        ["May affect some Clevo hotkeys."] = "可能会影响部分蓝天快捷键。",
+        ["Clevo's keyboard light app; overrides ClevoControl's lighting."] = "原厂键盘背光程序，会覆盖 ClevoControl 的灯效设置。",
+        ["Clevo's macro and key remapping tool."] = "原厂按键宏与键位映射工具。",
+        ["Clevo's fan app; overrides the fan control."] = "原厂风扇控制程序，会覆盖风扇调速设置。",
+        ["TUXEDO Control Center service: controls fans, profiles and keyboard and fights with ClevoControl."] = "TUXEDO Control Center 服务：控制风扇、性能模式与键盘，会与 ClevoControl 冲突。",
+        ["TUXEDO Control Center does not work without this service."] = "关闭此服务后 TUXEDO Control Center 将无法工作。",
+        ["TUXEDO's own control app (tray)."] = "TUXEDO 原厂控制程序（托盘）。",
+        ["The vendor's Control Center: sets fans, light and profiles."] = "厂商原厂控制中心：会设置风扇、灯效与性能模式。",
+        ["Software from the laptop vendor."] = "笔记本厂商自带软件。",
+        ["Startup entry"] = "开机启动项",
+        ["Startup folder"] = "启动文件夹",
+        ["App startup task"] = "应用启动任务",
+        ["Scheduled task"] = "计划任务",
+        ["Service"] = "系统服务",
+        ["systemd service"] = "systemd 服务",
+        ["Autostart entry"] = "自启动项",
+        ["needs admin rights"] = "需要管理员权限",
+        ["TUXEDO Control Center helper for suspend and resume."] = "TUXEDO Control Center 休眠/唤醒辅助服务。",
+        ["Cancelled (admin rights not granted)."] = "已取消（未授予管理员权限）。",
+    };
 }
 
 /// <summary>Segoe Fluent Icons code points used across the app.</summary>
@@ -254,7 +292,7 @@ public static class Ui
     public static CheckBox Toggle(bool value, Action<bool> changed)
     {
         var cb = new CheckBox { IsChecked = value, Style = (Style)Application.Current.FindResource("ToggleSwitch") };
-        void Label() => cb.Tag = cb.IsChecked == true ? Loc.T("Ein", "On") : Loc.T("Aus", "Off");
+        void Label() => cb.Tag = cb.IsChecked == true ? Loc.T("Ein", "On", "开") : Loc.T("Aus", "Off", "关");
         Label();
         cb.Checked += (_, _) => { Label(); changed(true); };
         cb.Unchecked += (_, _) => { Label(); changed(false); };
@@ -420,7 +458,7 @@ public static class Ui
         DockPanel.SetDock(ic, Dock.Left);
         Border? bar = null;
         var timer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(seconds) };
-        var btn = Button(Loc.T("Rückgängig", "Undo"), () =>
+        var btn = Button(Loc.T("Rückgängig", "Undo", "撤销"), () =>
         {
             timer.Stop();
             host.Children.Remove(bar!);
