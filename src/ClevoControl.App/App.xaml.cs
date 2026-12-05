@@ -69,17 +69,18 @@ public partial class App : Application
         DispatcherUnhandledException += (_, args) =>
         {
             Log.Error("UI error", args.Exception);
-            MessageBox.Show(Loc.T("Es ist ein Fehler aufgetreten:\n\n", "An error occurred:\n\n") + args.Exception.Message +
+            MessageBox.Show(Loc.T("Es ist ein Fehler aufgetreten:\n\n", "An error occurred:\n\n", "发生错误：\n\n") + args.Exception.Message +
                 Loc.T("\n\nDie App läuft weiter. Details stehen in der Logdatei (Info & Support → Logdatei öffnen).",
-                      "\n\nThe app keeps running. Details are in the log file (About & support → Open log file)."),
+                      "\n\nThe app keeps running. Details are in the log file (About & support → Open log file).",
+                      "\n\n程序将继续运行。详细信息请查看日志文件（关于与支持 → 打开日志文件）。"),
                 "ClevoControl", MessageBoxButton.OK, MessageBoxImage.Warning);
             args.Handled = true;
         };
         SystemEvents.PowerModeChanged += OnPowerModeChanged;
 
         _window = new MainWindow(_cc);
-        _cc.Overheat += msg => Dispatcher.BeginInvoke(() => _tray?.ShowBalloonTip(5000, Loc.T("ClevoControl: zu heiß", "ClevoControl: too hot"),
-            msg + Loc.T(". Tipp: Lüfter auf Maximum oder „Prozessor-Drosselung“ unter „Leistung“.", ". Tip: fans to maximum or “CPU throttling” under “Performance”."), Forms.ToolTipIcon.Warning));
+        _cc.Overheat += msg => Dispatcher.BeginInvoke(() => _tray?.ShowBalloonTip(5000, Loc.T("ClevoControl: zu heiß", "ClevoControl: too hot", "ClevoControl：温度过高"),
+            msg + Loc.T(". Tipp: Lüfter auf Maximum oder „Prozessor-Drosselung“ unter „Leistung“.", ". Tip: fans to maximum or “CPU throttling” under “Performance”.", "。提示：可将风扇调至全速，或在「性能模式」中开启「处理器降频降温」。"), Forms.ToolTipIcon.Warning));
         CreateTray();
         _cc.HotkeyHandled += msg => Dispatcher.BeginInvoke(() => _tray?.ShowBalloonTip(1500, "ClevoControl", msg, Forms.ToolTipIcon.None));
         _cc.HotkeysChanged += () => Dispatcher.BeginInvoke(UpdateHotkeys);
@@ -101,7 +102,8 @@ public partial class App : Application
             _window.Show();
             MessageBox.Show(_window,
                 Loc.T("ClevoControl hat keinen Clevo-Treiber gefunden und läuft im Demo-Modus: Du kannst alles ausprobieren, an der Hardware ändert sich aber nichts.\n\nInstalliere das Clevo Control Center (oder den Treiber deines Laptop-Herstellers), damit die App funktioniert. Technische Details stehen unter „Info & Support“.",
-                      "ClevoControl found no Clevo driver and runs in demo mode: you can try everything, but nothing changes on the hardware.\n\nInstall Clevo Control Center (or your laptop vendor's driver) for the app to work. Technical details are under “About & support”."),
+                      "ClevoControl found no Clevo driver and runs in demo mode: you can try everything, but nothing changes on the hardware.\n\nInstall Clevo Control Center (or your laptop vendor's driver) for the app to work. Technical details are under “About & support”.",
+                      "ClevoControl 未检测到蓝天驱动，当前以演示模式运行：你可以体验全部界面功能，但不会修改实际硬件状态。\n\n请先安装原厂 Control Center（或笔记本厂商提供的驱动）以启用控制功能。技术详情可在「关于与支持」中查看。"),
                 "ClevoControl", MessageBoxButton.OK, MessageBoxImage.Information);
         }
     }
@@ -194,15 +196,15 @@ public partial class App : Application
     {
         if (_tray?.ContextMenuStrip is not { } menu || _cc is null) return;
         menu.Items.Clear();
-        menu.Items.Add(Loc.T("Öffnen", "Open"), null, (_, _) => ShowWindow());
+        menu.Items.Add(Loc.T("Öffnen", "Open", "打开主界面"), null, (_, _) => ShowWindow());
         menu.Items.Add(new Forms.ToolStripSeparator());
 
         var kb = _cc.Settings.Keyboard;
-        var light = new Forms.ToolStripMenuItem(Loc.T("Tastaturlicht", "Keyboard light")) { Checked = kb.Enabled };
+        var light = new Forms.ToolStripMenuItem(Loc.T("Tastaturlicht", "Keyboard light", "键盘背光")) { Checked = kb.Enabled };
         light.Click += (_, _) => Dispatcher.Invoke(ToggleKeyboard);
         menu.Items.Add(light);
 
-        var scenes = new Forms.ToolStripMenuItem(Loc.T("Szenen", "Scenes"));
+        var scenes = new Forms.ToolStripMenuItem(Loc.T("Szenen", "Scenes", "场景模式"));
         foreach (var s in _cc.Settings.Scenes)
         {
             var scene = s;
@@ -212,7 +214,7 @@ public partial class App : Application
         }
         menu.Items.Add(scenes);
 
-        var profiles = new Forms.ToolStripMenuItem(Loc.T("Leistungsprofil", "Performance profile"));
+        var profiles = new Forms.ToolStripMenuItem(Loc.T("Leistungsprofil", "Performance profile", "性能模式"));
         foreach (var p in Pages.PowerPage.ProfileOrder)
         {
             var prof = p;
@@ -222,7 +224,7 @@ public partial class App : Application
         }
         menu.Items.Add(profiles);
 
-        var fans = new Forms.ToolStripMenuItem(Loc.T("Lüfter", "Fans"));
+        var fans = new Forms.ToolStripMenuItem(Loc.T("Lüfter", "Fans", "风扇控制"));
         foreach (var m in Enum.GetValues<FanMode>())
         {
             var mode = m;
@@ -233,7 +235,7 @@ public partial class App : Application
         menu.Items.Add(fans);
 
         menu.Items.Add(new Forms.ToolStripSeparator());
-        menu.Items.Add(Loc.T("Beenden", "Exit"), null, (_, _) => Dispatcher.Invoke(ExitApp));
+        menu.Items.Add(Loc.T("Beenden", "Exit", "退出"), null, (_, _) => Dispatcher.Invoke(ExitApp));
     }
 
     public void ToggleKeyboard()
@@ -304,7 +306,8 @@ public partial class App : Application
         _cc.Store.SaveSoon();
         _tray?.ShowBalloonTip(6000, "ClevoControl",
             Loc.T("ClevoControl läuft im Infobereich weiter. Beenden über Rechtsklick → Beenden.",
-                  "ClevoControl keeps running in the notification area. To quit, right-click → Exit."), Forms.ToolTipIcon.Info);
+                  "ClevoControl keeps running in the notification area. To quit, right-click → Exit.",
+                  "ClevoControl 已最小化到系统托盘继续运行。如需彻底关闭，请右键托盘图标 → 退出。"), Forms.ToolTipIcon.Info);
     }
 
     public void ExitApp()

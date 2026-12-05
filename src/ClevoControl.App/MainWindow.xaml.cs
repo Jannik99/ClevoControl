@@ -19,7 +19,7 @@ public partial class MainWindow : Window
     {
         _cc = cc;
         InitializeComponent();
-        VersionText.Text = "Version " + typeof(MainWindow).Assembly.GetName().Version?.ToString(3) + " · " + Loc.T("KI-generiert, inoffiziell", "AI-generated, unofficial");
+        VersionText.Text = Loc.T("Version ", "Version ", "版本 ") + typeof(MainWindow).Assembly.GetName().Version?.ToString(3) + " · " + Loc.T("KI-generiert, inoffiziell", "AI-generated, unofficial", "AI 生成，非官方");
 
         _pages = new()
         {
@@ -37,25 +37,25 @@ public partial class MainWindow : Window
             ["settings"] = () => new SettingsPage(cc),
         };
 
-        AddNav("dashboard", Icons.Home, Loc.T("Startseite", "Home"), true);
-        AddNav("lighting", Icons.Color, Loc.T("Beleuchtung", "Lighting"));
-        AddNav("scenes", Icons.Star, Loc.T("Szenen", "Scenes"));
-        AddNav("automation", Icons.Sparkle, Loc.T("Automatik", "Automation"));
-        AddNav("power", Icons.Lightning, Loc.T("Leistung", "Performance"));
-        AddNav("fans", Icons.Gauge, Loc.T("Lüfter", "Fans"));
-        AddNav("battery", Icons.Battery, Loc.T("Akku", "Battery"));
-        AddNav("games", Icons.Game, Loc.T("Spiele & Integrationen", "Games & integrations"));
-        AddNav("keys", Icons.Keyboard, Loc.T("Tastenbelegung", "Key mapping"));
-        AddNav("monitor", Icons.Diagnostic, Loc.T("Sensoren", "Sensors"));
+        AddNav("dashboard", Icons.Home, Loc.T("Startseite", "Home", "首页"), true);
+        AddNav("lighting", Icons.Color, Loc.T("Beleuchtung", "Lighting", "键盘灯效"));
+        AddNav("scenes", Icons.Star, Loc.T("Szenen", "Scenes", "场景模式"));
+        AddNav("automation", Icons.Sparkle, Loc.T("Automatik", "Automation", "自动切换"));
+        AddNav("power", Icons.Lightning, Loc.T("Leistung", "Performance", "性能模式"));
+        AddNav("fans", Icons.Gauge, Loc.T("Lüfter", "Fans", "风扇控制"));
+        AddNav("battery", Icons.Battery, Loc.T("Akku", "Battery", "电池管理"));
+        AddNav("games", Icons.Game, Loc.T("Spiele & Integrationen", "Games & integrations", "游戏与联动"));
+        AddNav("keys", Icons.Keyboard, Loc.T("Tastenbelegung", "Key mapping", "按键映射"));
+        AddNav("monitor", Icons.Diagnostic, Loc.T("Sensoren", "Sensors", "硬件监控"));
         AddSeparator();
-        AddNav("system", Icons.Info, Loc.T("Info & Support", "About & support"));
-        AddNav("settings", Icons.Settings, Loc.T("Einstellungen", "Settings"));
+        AddNav("system", Icons.Info, Loc.T("Info & Support", "About & support", "关于与支持"));
+        AddNav("settings", Icons.Settings, Loc.T("Einstellungen", "Settings", "设置"));
 
         var hw = cc.Hardware;
         ModelText.Text = DeviceModel() ?? "Clevo";
         StatusText.Text = hw.IsReal
-            ? Loc.T("Tastatur: ", "Keyboard: ") + KeyboardTypeText(hw.KeyboardType)
-            : Loc.T("Demo-Modus – kein Clevo-Treiber", "Demo mode – no Clevo driver");
+            ? Loc.T("Tastatur: ", "Keyboard: ", "键盘：") + KeyboardTypeText(hw.KeyboardType)
+            : Loc.T("Demo-Modus – kein Clevo-Treiber", "Demo mode – no Clevo driver", "演示模式 — 未检测到蓝天驱动");
 
         cc.Lighting.ColorChanged += c => Dispatcher.BeginInvoke(() =>
             SetKeyboardDot(cc.Lighting.KeyboardIsOn ? c : new RgbColor(40, 40, 40)));
@@ -83,12 +83,12 @@ public partial class MainWindow : Window
 
     public static string KeyboardTypeText(KeyboardType t) => t switch
     {
-        KeyboardType.SingleZoneRgb => Loc.T("RGB, 1 Zone", "RGB, 1 zone"),
-        KeyboardType.ThreeZoneRgb => Loc.T("RGB, 3 Zonen", "RGB, 3 zones"),
-        KeyboardType.PerKeyRgb => Loc.T("RGB pro Taste", "per-key RGB"),
-        KeyboardType.WhiteOnly => Loc.T("nur weiß", "white only"),
-        KeyboardType.None => Loc.T("keine Beleuchtung", "no backlight"),
-        _ => Loc.T("unbekannt", "unknown"),
+        KeyboardType.SingleZoneRgb => Loc.T("RGB, 1 Zone", "RGB, 1 zone", "单区 RGB"),
+        KeyboardType.ThreeZoneRgb => Loc.T("RGB, 3 Zonen", "RGB, 3 zones", "三区 RGB"),
+        KeyboardType.PerKeyRgb => Loc.T("RGB pro Taste", "per-key RGB", "单键 RGB"),
+        KeyboardType.WhiteOnly => Loc.T("nur weiß", "white only", "单色白光"),
+        KeyboardType.None => Loc.T("keine Beleuchtung", "no backlight", "无背光"),
+        _ => Loc.T("unbekannt", "unknown", "未知"),
     };
 
     private void AddSeparator()

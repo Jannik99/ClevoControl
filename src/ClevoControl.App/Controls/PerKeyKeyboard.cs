@@ -44,7 +44,7 @@ public sealed class PerKeyKeyboard : Viewbox
         }
         _canvas.Width = keys.Max(k => k.X + k.Width);
         _canvas.Height = keys.Max(k => k.Y + k.Height);
-        AutomationProperties.SetName(this, Loc.T("Tastatur zum Einfärben", "Keyboard to paint") + " – " + layout.DisplayName);
+        AutomationProperties.SetName(this, Loc.T("Tastatur zum Einfärben", "Keyboard to paint", "单键涂色键盘") + " – " + layout.DisplayName);
         // Painting by dragging ends when the button is released anywhere.
         PreviewMouseUp += (_, _) => _dragErase = null;
         MouseLeave += (_, _) => _dragErase = null;
@@ -63,8 +63,8 @@ public sealed class PerKeyKeyboard : Viewbox
     {
         KeyIds.Space => layout.KeyLabel(0x20),
         KeyIds.Enter or KeyIds.NumEnter => k.Id == KeyIds.NumEnter ? "Num Enter" : "Enter",
-        KeyIds.LeftShift => Loc.T("Umschalt links", "Left Shift"),
-        KeyIds.RightShift => Loc.T("Umschalt rechts", "Right Shift"),
+        KeyIds.LeftShift => Loc.T("Umschalt links", "Left Shift", "左 Shift"),
+        KeyIds.RightShift => Loc.T("Umschalt rechts", "Right Shift", "右 Shift"),
         KeyIds.Win => "Windows",
         KeyIds.Menu => layout.KeyLabel(0x5D),
         _ => k.Label,
@@ -120,7 +120,7 @@ public sealed class PerKeyKeyboard : Viewbox
         if (!_hasLed(id))
         {
             root.Opacity = 0.4;
-            root.ToolTip = name + Loc.T(" – keine LED bekannt", " – no LED known");
+            root.ToolTip = name + Loc.T(" – keine LED bekannt", " – no LED known", " — 未检测到独立 LED");
             Restyle(id);
             return;
         }
@@ -166,6 +166,6 @@ public sealed class PerKeyKeyboard : Viewbox
         v.Paint(painted ? c.ToBrush() : hover ? (Brush)FindResource("ControlFillColorSecondaryBrush") : null, focused ? 2.5 : hover ? 1.5 : 1);
         if (painted) v.Text.Foreground = Ui.ContrastText(c);
         else v.Text.SetResourceReference(TextBlock.ForegroundProperty, "TextFillColorPrimaryBrush");
-        if (_hasLed(id)) v.Root.ToolTip = v.Name + (painted ? " · " + c.ToHex() : Loc.T(" · aus", " · off"));
+        if (_hasLed(id)) v.Root.ToolTip = v.Name + (painted ? " · " + c.ToHex() : Loc.T(" · aus", " · off", " · 关"));
     }
 }

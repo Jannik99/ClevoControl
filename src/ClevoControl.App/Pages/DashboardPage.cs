@@ -16,7 +16,7 @@ public sealed class DashboardPage(ControlCenter cc) : AppPage(cc)
     private DispatcherTimer? _timer;
     private readonly List<Action<SensorSnapshot, IReadOnlyList<SensorSnapshot>>> _updaters = [];
     private TileGrid? _tilePanel;
-    private readonly TextBlock _editHint = Ui.Text(Loc.T("Tippe auf Kacheln, um sie ein- oder auszublenden.", "Tap tiles to show or hide them."), 12, sub: true, bottom: 12);
+    private readonly TextBlock _editHint = Ui.Text(Loc.T("Tippe auf Kacheln, um sie ein- oder auszublenden.", "Tap tiles to show or hide them.", "点击磁贴以显示或隐藏。"), 12, sub: true, bottom: 12);
     private bool _editing;
     private Button? _editButton;
 
@@ -25,7 +25,7 @@ public sealed class DashboardPage(ControlCenter cc) : AppPage(cc)
     public override UIElement Build()
     {
         var root = new StackPanel();
-        var title = Ui.PageTitle(Loc.T("Startseite", "Home"));
+        var title = Ui.PageTitle(Loc.T("Startseite", "Home", "首页"));
         root.Children.Add(title);
         // Who set the current state (scene, automation, AC auto-switch, hotkey …), one line under the title.
         _statusLine.Margin = new Thickness(0, -14, 0, 16);
@@ -39,16 +39,17 @@ public sealed class DashboardPage(ControlCenter cc) : AppPage(cc)
         if (!Cc.Hardware.IsReal)
             root.Children.Add(Ui.InfoBar(Loc.T(
                 "Demo-Modus: Es wurde kein Clevo-Treiber gefunden. Du kannst alles ausprobieren, an der Hardware ändert sich aber nichts. Installiere das Clevo Control Center, damit die App funktioniert.",
-                "Demo mode: no Clevo driver was found. You can try everything, but nothing changes on the hardware. Install Clevo Control Center for the app to work."), true));
+                "Demo mode: no Clevo driver was found. You can try everything, but nothing changes on the hardware. Install Clevo Control Center for the app to work.",
+                "演示模式：未检测到蓝天驱动。你可以体验全部界面，但不会对硬件产生实际修改。请安装原厂 Control Center 驱动以启用完整功能。"), true));
 
         root.Children.Add(QuickSettings());
 
         // Sensor tiles – click opens the Sensors page.
         var tiles = Ui.TileGrid(170, 8,
-            SensorTile(Loc.T("CPU-Temperatur", "CPU temperature"), Color.FromRgb(76, 141, 255), s => s.Cpu.TemperatureC, s => Loc.T("Lüfter ", "Fan ") + $"{s.Cpu.Rpm} RPM · {s.Cpu.DutyPercent} %", "°C"),
-            SensorTile(Loc.T("GPU-Temperatur", "GPU temperature"), Color.FromRgb(61, 220, 132), s => s.Gpu.TemperatureC, s => Loc.T("Lüfter ", "Fan ") + $"{s.Gpu.Rpm} RPM · {s.Gpu.DutyPercent} %", "°C"),
-            SensorTile(Loc.T("CPU-Auslastung", "CPU load"), Color.FromRgb(255, 181, 71), s => s.CpuLoadPercent, _ => Loc.T("alle Kerne", "all cores"), "%"),
-            SensorTile(Loc.T("Arbeitsspeicher", "Memory"), Color.FromRgb(200, 120, 255), s => s.MemoryUsedPercent, s => $"{s.MemoryTotalGb:0} GB", "%"));
+            SensorTile(Loc.T("CPU-Temperatur", "CPU temperature", "CPU 温度"), Color.FromRgb(76, 141, 255), s => s.Cpu.TemperatureC, s => Loc.T("Lüfter ", "Fan ", "风扇 ") + $"{s.Cpu.Rpm} RPM · {s.Cpu.DutyPercent} %", "°C"),
+            SensorTile(Loc.T("GPU-Temperatur", "GPU temperature", "GPU 温度"), Color.FromRgb(61, 220, 132), s => s.Gpu.TemperatureC, s => Loc.T("Lüfter ", "Fan ", "风扇 ") + $"{s.Gpu.Rpm} RPM · {s.Gpu.DutyPercent} %", "°C"),
+            SensorTile(Loc.T("CPU-Auslastung", "CPU load", "CPU 占用"), Color.FromRgb(255, 181, 71), s => s.CpuLoadPercent, _ => Loc.T("alle Kerne", "all cores", "全部核心"), "%"),
+            SensorTile(Loc.T("Arbeitsspeicher", "Memory", "内存占用"), Color.FromRgb(200, 120, 255), s => s.MemoryUsedPercent, s => $"{s.MemoryTotalGb:0} GB", "%"));
         root.Children.Add(tiles);
 
         root.Children.Add(KeyboardCard());
@@ -91,7 +92,7 @@ public sealed class DashboardPage(ControlCenter cc) : AppPage(cc)
     {
         var change = Cc.LastChange;
         string? text = change is { Source: not (ChangeSource.User or ChangeSource.None) } ? change.Description
-            : Cc.ActiveScene is { } s ? Loc.T($"Szene „{s}“ aktiv", $"Scene “{s}” active")
+            : Cc.ActiveScene is { } s ? Loc.T($"Szene „{s}“ aktiv", $"Scene “{s}” active", $"当前场景：「{s}」")
             : null;
         _statusLine.Text = text is null ? "" : (change is { Source: not (ChangeSource.User or ChangeSource.None) } ? $"{text} · {change.Time:HH:mm}" : text);
         _statusLine.Visibility = text is null ? Visibility.Collapsed : Visibility.Visible;
@@ -102,24 +103,25 @@ public sealed class DashboardPage(ControlCenter cc) : AppPage(cc)
     {
         var g = Cc.Settings.General;
         var s = new StackPanel();
-        s.Children.Add(SettingsPage.AutostartSwitch(Cc, Loc.T("Mit Windows starten", "Start with Windows"), Loc.T("Empfohlen: eigene Lüfterkurven, Effekte und die Automatik laufen nur, solange die App läuft.",
-            "Recommended: custom fan curves, effects and automation only run while the app is running.")));
-        s.Children.Add(Ui.Switch(Loc.T("Beim Schließen im Infobereich weiterlaufen", "Keep running in the tray when closed"), g.CloseToTray,
+        s.Children.Add(SettingsPage.AutostartSwitch(Cc, Loc.T("Mit Windows starten", "Start with Windows", "开机自动启动"), Loc.T("Empfohlen: eigene Lüfterkurven, Effekte und die Automatik laufen nur, solange die App läuft.",
+            "Recommended: custom fan curves, effects and automation only run while the app is running.",
+            "推荐开启：自定义风扇曲线、动态灯效与自动切换仅在程序运行时生效。")));
+        s.Children.Add(Ui.Switch(Loc.T("Beim Schließen im Infobereich weiterlaufen", "Keep running in the tray when closed", "关闭窗口时最小化到系统托盘"), g.CloseToTray,
             v => { g.CloseToTray = v; Cc.Store.SaveSoon(); },
-            Loc.T("Beenden dann über Rechtsklick auf das Symbol → Beenden.", "Then quit with a right-click on the icon → Exit.")));
-        s.Children.Add(Ui.Switch(Loc.T("Globale Tastenkürzel", "Global hotkeys"), g.SceneHotkeys,
+            Loc.T("Beenden dann über Rechtsklick auf das Symbol → Beenden.", "Then quit with a right-click on the icon → Exit.", "如需彻底退出，可右键托盘图标 → 退出。")));
+        s.Children.Add(Ui.Switch(Loc.T("Globale Tastenkürzel", "Global hotkeys", "全局快捷键"), g.SceneHotkeys,
             v => { g.SceneHotkeys = v; Cc.ApplyGeneral(); },
-            Loc.T("Strg+Alt+Umschalt+1…9: Szenen · +0: Tastaturlicht · +F: Lüfter voll", "Ctrl+Alt+Shift+1…9: scenes · +0: keyboard light · +F: fans full")));
+            Loc.T("Strg+Alt+Umschalt+1…9: Szenen · +0: Tastaturlicht · +F: Lüfter voll", "Ctrl+Alt+Shift+1…9: scenes · +0: keyboard light · +F: fans full", "Ctrl+Alt+Shift+1…9：场景 · +0：背光 · +F：风扇全速")));
         Border? card = null;
-        var done = Ui.Button(Loc.T("Fertig", "Done"), () =>
+        var done = Ui.Button(Loc.T("Fertig", "Done", "完成"), () =>
         {
             g.FirstRunDone = true;
             Cc.Store.SaveSoon();
             root.Children.Remove(card);
         }, accent: true);
         s.Children.Add(done);
-        card = Ui.Card(s, Loc.T("Willkommen bei ClevoControl", "Welcome to ClevoControl"),
-            Loc.T("Drei Einstellungen für den Start. Du findest sie später unter „Einstellungen“.", "Three settings to start with. You find them later under “Settings”."), Icons.Sparkle);
+        card = Ui.Card(s, Loc.T("Willkommen bei ClevoControl", "Welcome to ClevoControl", "欢迎使用 ClevoControl"),
+            Loc.T("Drei Einstellungen für den Start. Du findest sie später unter „Einstellungen“.", "Three settings to start with. You find them later under “Settings”.", "以下是三项常用初始设置，稍后也可在「设置」页面随时调整。"), Icons.Sparkle);
         return card;
     }
 
@@ -132,8 +134,9 @@ public sealed class DashboardPage(ControlCenter cc) : AppPage(cc)
         {
             if (names.Count == 0) return;
             var bar = Ui.InfoBar(Loc.T($"Clevo Control Center läuft und kann Lüfter und Licht überschreiben ({string.Join(", ", names)}).",
-                $"Clevo Control Center is running and may override fans and light ({string.Join(", ", names)})."), true);
-            var details = Ui.Button(Loc.T("Details", "Details"), () => Main.Navigate("system"));
+                $"Clevo Control Center is running and may override fans and light ({string.Join(", ", names)}).",
+                $"检测到原厂 Control Center 正在运行，可能会覆盖风扇与灯效设置（{string.Join("、", names)}）。"), true);
+            var details = Ui.Button(Loc.T("Details", "Details", "查看详情"), () => Main.Navigate("system"));
             details.Margin = new Thickness(12, -4, 0, -4);
             details.VerticalAlignment = VerticalAlignment.Center;
             DockPanel.SetDock(details, Dock.Right);
@@ -192,14 +195,14 @@ public sealed class DashboardPage(ControlCenter cc) : AppPage(cc)
         var s = Cc.Settings;
         return
         [
-            new("kblight", Icons.Keyboard, () => Loc.T("Tastaturlicht", "Keyboard light"), () => s.Keyboard.Enabled,
+            new("kblight", Icons.Keyboard, () => Loc.T("Tastaturlicht", "Keyboard light", "键盘背光"), () => s.Keyboard.Enabled,
                 () => { s.Keyboard.Enabled = !s.Keyboard.Enabled; Cc.ApplyKeyboard(); }),
-            new("profile", Icons.Lightning, () => Loc.T("Leistungsprofil", "Performance profile"), () => false, () => { },
+            new("profile", Icons.Lightning, () => Loc.T("Leistungsprofil", "Performance profile", "性能模式"), () => false, () => { },
                 Sub: () => PowerPage.ProfileName(s.Power.Profile), Open: ProfileMenu),
-            new("fanmax", Icons.Max, () => Loc.T("Lüfter voll", "Fans full"), () => s.Fan.Mode == FanMode.Max, () => Cc.ToggleFanBoost()),
-            new("throttle", Icons.Thermometer, () => Loc.T("CPU drosseln", "Throttle CPU"), () => s.Cooling.Mode != CoolingMode.Normal,
+            new("fanmax", Icons.Max, () => Loc.T("Lüfter voll", "Fans full", "风扇全速"), () => s.Fan.Mode == FanMode.Max, () => Cc.ToggleFanBoost()),
+            new("throttle", Icons.Thermometer, () => Loc.T("CPU drosseln", "Throttle CPU", "CPU 降频降温"), () => s.Cooling.Mode != CoolingMode.Normal,
                 () => { s.Cooling.Mode = s.Cooling.Mode == CoolingMode.Normal ? CoolingMode.Cool : CoolingMode.Normal; Cc.ApplyCooling(); }),
-            new("ambient", Icons.Monitor, () => Loc.T("Bildschirmfarbe", "Screen color"), () => s.Keyboard.Effect == LightingEffectKind.Ambient,
+            new("ambient", Icons.Monitor, () => Loc.T("Bildschirmfarbe", "Screen color", "屏幕同步灯效"), () => s.Keyboard.Effect == LightingEffectKind.Ambient,
                 () =>
                 {
                     if (s.Keyboard.Effect == LightingEffectKind.Ambient)
@@ -216,14 +219,14 @@ public sealed class DashboardPage(ControlCenter cc) : AppPage(cc)
                     s.Keyboard.Enabled = true;
                     Cc.ApplyKeyboard();
                 }),
-            new("winkey", Icons.Shield, () => Loc.T("Win-Taste sperren", "Lock Win key"), () => s.General.WinKeyLock,
+            new("winkey", Icons.Shield, () => Loc.T("Win-Taste sperren", "Lock Win key", "锁定 Win 键"), () => s.General.WinKeyLock,
                 () => { s.General.WinKeyLock = !s.General.WinKeyLock; Cc.ApplyGeneral(); }),
-            new("mute", Icons.Mute, () => Loc.T("Ton aus", "Mute"), () => Cc.Sound.Muted, () => Cc.Sound.Muted = !Cc.Sound.Muted),
-            new("micmute", Icons.Microphone, () => Loc.T("Mikrofon aus", "Mic off"), () => Cc.Sound.MicrophoneMuted,
+            new("mute", Icons.Mute, () => Loc.T("Ton aus", "Mute", "静音"), () => Cc.Sound.Muted, () => Cc.Sound.Muted = !Cc.Sound.Muted),
+            new("micmute", Icons.Microphone, () => Loc.T("Mikrofon aus", "Mic off", "关闭麦克风"), () => Cc.Sound.MicrophoneMuted,
                 () => Cc.Sound.MicrophoneMuted = !Cc.Sound.MicrophoneMuted, () => Cc.Sound.HasMicrophone),
-            new("keymap", Icons.Keyboard, () => Loc.T("Tastenbelegung", "Key mapping"), () => s.KeyRemap.Enabled,
+            new("keymap", Icons.Keyboard, () => Loc.T("Tastenbelegung", "Key mapping", "按键映射"), () => s.KeyRemap.Enabled,
                 () => { s.KeyRemap.Enabled = !s.KeyRemap.Enabled; Cc.ApplyKeyRemap(); }),
-            new("lowhz", Icons.Monitor, () => Loc.T($"{s.Power.BatteryRefreshRate} Hz", $"{s.Power.BatteryRefreshRate} Hz"),
+            new("lowhz", Icons.Monitor, () => Loc.T($"{s.Power.BatteryRefreshRate} Hz", $"{s.Power.BatteryRefreshRate} Hz", $"{s.Power.BatteryRefreshRate} Hz"),
                 () => DisplayService.GetRefreshRate() < DisplayService.GetMaxRefreshRate(),
                 () =>
                 {
@@ -232,9 +235,9 @@ public sealed class DashboardPage(ControlCenter cc) : AppPage(cc)
                 }, () => DisplayService.GetRefreshRates().Count > 1),
             new("openrgb", Icons.Plug, () => "OpenRGB", () => s.Games.OpenRgbServerEnabled,
                 () => { s.Games.OpenRgbServerEnabled = !s.Games.OpenRgbServerEnabled; Cc.ApplyKeyboard(); }),
-            new("auto", Icons.Sparkle, () => Loc.T("Automatik", "Automation"), () => s.AutoProfiles.Enabled,
+            new("auto", Icons.Sparkle, () => Loc.T("Automatik", "Automation", "自动切换"), () => s.AutoProfiles.Enabled,
                 () => { s.AutoProfiles.Enabled = !s.AutoProfiles.Enabled; Cc.Store.SaveSoon(); }),
-            new("hotkeys", Icons.Keyboard, () => Loc.T("Tastenkürzel", "Hotkeys"), () => s.General.SceneHotkeys,
+            new("hotkeys", Icons.Keyboard, () => Loc.T("Tastenkürzel", "Hotkeys", "全局快捷键"), () => s.General.SceneHotkeys,
                 () => { s.General.SceneHotkeys = !s.General.SceneHotkeys; Cc.ApplyGeneral(); }),
         ];
     }
@@ -250,10 +253,10 @@ public sealed class DashboardPage(ControlCenter cc) : AppPage(cc)
         s.Children.Add(_editHint);
 
         // Sliders like the Windows 11 quick settings flyout.
-        s.Children.Add(IconSlider(Icons.Volume, Loc.T("Lautstärke", "Volume"), Cc.Sound.Volume ?? 50, v => Cc.Sound.Volume = (int)v));
+        s.Children.Add(IconSlider(Icons.Volume, Loc.T("Lautstärke", "Volume", "系统音量"), Cc.Sound.Volume ?? 50, v => Cc.Sound.Volume = (int)v));
         if (DisplayService.GetBrightness() is { } br)
-            s.Children.Add(IconSlider(Icons.Brightness, Loc.T("Bildschirmhelligkeit", "Screen brightness"), br, v => DisplayService.SetBrightness((int)v)));
-        s.Children.Add(IconSlider(Icons.Keyboard, Loc.T("Tastaturhelligkeit", "Keyboard brightness"), Cc.Settings.Keyboard.Brightness, v =>
+            s.Children.Add(IconSlider(Icons.Brightness, Loc.T("Bildschirmhelligkeit", "Screen brightness", "屏幕亮度"), br, v => DisplayService.SetBrightness((int)v)));
+        s.Children.Add(IconSlider(Icons.Keyboard, Loc.T("Tastaturhelligkeit", "Keyboard brightness", "键盘亮度"), Cc.Settings.Keyboard.Brightness, v =>
         {
             Cc.Settings.Keyboard.Brightness = (int)v;
             Cc.ApplyKeyboard();
@@ -266,22 +269,22 @@ public sealed class DashboardPage(ControlCenter cc) : AppPage(cc)
             var combo = Ui.Combo(devices.Select(d => (d.Id, d.Name)), current, id =>
             {
                 if (!SoundService.SetDefaultOutput(id))
-                    MessageBox.Show(Loc.T("Ausgabegerät konnte nicht gewechselt werden.", "Could not switch the output device."), "ClevoControl");
+                    MessageBox.Show(Loc.T("Ausgabegerät konnte nicht gewechselt werden.", "Could not switch the output device.", "无法切换音频输出设备。"), "ClevoControl");
             }, 300);
-            s.Children.Add(Ui.Row(Loc.T("Ausgabegerät", "Output device"), combo, bottom: 0));
+            s.Children.Add(Ui.Row(Loc.T("Ausgabegerät", "Output device", "音频输出设备"), combo, bottom: 0));
         }
 
-        _editButton = Ui.Button(Loc.T("Bearbeiten", "Edit"), () =>
+        _editButton = Ui.Button(Loc.T("Bearbeiten", "Edit", "编辑"), () =>
         {
             _editing = !_editing;
-            _editButton!.Content = _editing ? Loc.T("Fertig", "Done") : Loc.T("Bearbeiten", "Edit");
+            _editButton!.Content = _editing ? Loc.T("Fertig", "Done", "完成") : Loc.T("Bearbeiten", "Edit", "编辑");
             FillTiles();
         }, icon: Icons.Edit);
         _editButton.Margin = new Thickness(0);
         var head = new DockPanel { Margin = new Thickness(0, 0, 0, 12) };
         DockPanel.SetDock(_editButton, Dock.Right);
         head.Children.Add(_editButton);
-        var title = Ui.Text(Loc.T("Schnelleinstellungen", "Quick settings"), 14, true);
+        var title = Ui.Text(Loc.T("Schnelleinstellungen", "Quick settings", "快捷控制"), 14, true);
         title.VerticalAlignment = VerticalAlignment.Center;
         head.Children.Add(title);
 
@@ -407,7 +410,7 @@ public sealed class DashboardPage(ControlCenter cc) : AppPage(cc)
         });
         var card = Ui.CardBorder(stack, new Thickness(0, 0, 0, 8));
         card.Cursor = Cursors.Hand;
-        card.ToolTip = Loc.T("Details unter „Sensoren“", "Details under “Sensors”");
+        card.ToolTip = Loc.T("Details unter „Sensoren“", "Details under “Sensors”", "点击查看「硬件监控」详情");
         card.MouseLeftButtonUp += (_, _) => Main.Navigate("monitor");
         card.MouseEnter += (_, _) => card.SetResourceReference(Border.BackgroundProperty, "CardBackgroundFillColorSecondaryBrush");
         card.MouseLeave += (_, _) => card.SetResourceReference(Border.BackgroundProperty, Ui.CardBg);
@@ -432,7 +435,7 @@ public sealed class DashboardPage(ControlCenter cc) : AppPage(cc)
             glow.Color = c.ToWpf();
             var effect = Cc.Settings.Keyboard.Effect;
             // The hex code only means something for a static color.
-            label.Text = !on ? Loc.T("aus", "off") : effect == LightingEffectKind.Static ? $"{LightingPage.EffectName(effect)} · {c.ToHex()}" : LightingPage.EffectName(effect);
+            label.Text = !on ? Loc.T("aus", "off", "已关闭") : effect == LightingEffectKind.Static ? $"{LightingPage.EffectName(effect)} · {c.ToHex()}" : LightingPage.EffectName(effect);
             label.Foreground = Ui.ContrastText(c);
         });
 
@@ -448,8 +451,8 @@ public sealed class DashboardPage(ControlCenter cc) : AppPage(cc)
                 Cc.ApplyKeyboard();
             }));
         }
-        var more = Ui.Button(Loc.T("Alle Effekte", "All effects"), () => Main.Navigate("lighting"), icon: Icons.Color);
-        return Ui.Card(Ui.Stack(preview, swatches, more), Loc.T("Tastaturbeleuchtung", "Keyboard lighting"), icon: Icons.Color, indent: false);
+        var more = Ui.Button(Loc.T("Alle Effekte", "All effects", "全部灯效"), () => Main.Navigate("lighting"), icon: Icons.Color);
+        return Ui.Card(Ui.Stack(preview, swatches, more), Loc.T("Tastaturbeleuchtung", "Keyboard lighting", "键盘背光"), icon: Icons.Color, indent: false);
     }
 
     private Border ScenesCard()
@@ -468,10 +471,10 @@ public sealed class DashboardPage(ControlCenter cc) : AppPage(cc)
                 if (b.Content is StackPanel sp)
                     sp.Children.Add(new TextBlock { Text = i.ToString(), FontSize = 11, Opacity = 0.65, Margin = new Thickness(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center });
             }
-            if (active) System.Windows.Automation.AutomationProperties.SetName(b, scene.Name + Loc.T(" (aktiv)", " (active)"));
+            if (active) System.Windows.Automation.AutomationProperties.SetName(b, scene.Name + Loc.T(" (aktiv)", " (active)", "（当前启用）"));
             i++;
             scenes.Children.Add(b);
         }
-        return Ui.Card(scenes, Loc.T("Szenen", "Scenes"), Loc.T("Ein Klick stellt Licht, Lüfter und Leistung auf einmal um.", "One click switches light, fans and performance at once."), Icons.Star);
+        return Ui.Card(scenes, Loc.T("Szenen", "Scenes", "场景模式"), Loc.T("Ein Klick stellt Licht, Lüfter und Leistung auf einmal um.", "One click switches light, fans and performance at once.", "一键同时切换灯效、风扇与性能模式。"), Icons.Star);
     }
 }
